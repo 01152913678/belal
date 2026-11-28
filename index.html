@@ -26,9 +26,122 @@
       to { opacity: 1; transform: translateX(0); }
     }
     .notif-card { animation: slideInRight 0.3s ease; }
+
+    /* ==================== LUXURY VIBRANT DARK MODE ==================== */
+    body.dark-theme {
+      background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.16), transparent 40%),
+                  radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.14), transparent 38%),
+                  radial-gradient(circle at 50% 100%, rgba(139, 92, 246, 0.12), transparent 45%),
+                  #060b18 !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-theme header {
+      background: rgba(8, 13, 28, 0.88) !important;
+      backdrop-filter: blur(16px);
+      border-bottom-color: rgba(56, 189, 248, 0.18) !important;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.dark-theme .nav-btn.active {
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35);
+    }
+    body.dark-theme .bg-white {
+      background: rgba(15, 23, 42, 0.88) !important;
+      border-color: rgba(51, 65, 85, 0.8) !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+    }
+    body.dark-theme .bg-slate-50,
+    body.dark-theme .bg-slate-100 {
+      background: rgba(11, 18, 34, 0.85) !important;
+      border-color: rgba(51, 65, 85, 0.7) !important;
+    }
+    body.dark-theme .border-slate-200,
+    body.dark-theme .border-slate-300,
+    body.dark-theme .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(51, 65, 85, 0.65) !important;
+    }
+    body.dark-theme .text-slate-900,
+    body.dark-theme .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    body.dark-theme .text-slate-700,
+    body.dark-theme .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    body.dark-theme .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    body.dark-theme .text-blue-600 {
+      color: #38bdf8 !important;
+    }
+    body.dark-theme .text-emerald-600,
+    body.dark-theme .text-emerald-700 {
+      color: #34d399 !important;
+    }
+    body.dark-theme .text-purple-600,
+    body.dark-theme .text-purple-700 {
+      color: #c084fc !important;
+    }
+    body.dark-theme input[type="text"],
+    body.dark-theme input[type="email"],
+    body.dark-theme input[type="password"],
+    body.dark-theme input[type="tel"],
+    body.dark-theme input[type="url"],
+    body.dark-theme input[type="date"],
+    body.dark-theme input[type="time"],
+    body.dark-theme select,
+    body.dark-theme textarea {
+      background-color: #0b1222 !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.dark-theme input::placeholder,
+    body.dark-theme textarea::placeholder {
+      color: #64748b !important;
+    }
+    body.dark-theme thead tr {
+      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 100%) !important;
+      color: #38bdf8 !important;
+    }
+    body.dark-theme tbody tr:hover {
+      background: rgba(30, 41, 59, 0.55) !important;
+    }
+    body.dark-theme .bg-blue-600 {
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%) !important;
+      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.35);
+    }
+    body.dark-theme .bg-blue-600:hover {
+      filter: brightness(1.1);
+    }
+    body.dark-theme .bg-emerald-600 {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.3);
+    }
+    body.dark-theme .bg-blue-50 {
+      background: rgba(14, 165, 233, 0.16) !important;
+      color: #7dd3fc !important;
+    }
+    body.dark-theme .bg-emerald-50 {
+      background: rgba(16, 185, 129, 0.16) !important;
+      color: #6ee7b7 !important;
+    }
+    body.dark-theme .bg-rose-50 {
+      background: rgba(244, 63, 94, 0.16) !important;
+      color: #fda4af !important;
+    }
+    body.dark-theme .bg-blue-100 { background: rgba(14, 165, 233, 0.22) !important; color: #7dd3fc !important; }
+    body.dark-theme .bg-emerald-100 { background: rgba(16, 185, 129, 0.22) !important; color: #6ee7b7 !important; }
+    body.dark-theme .bg-amber-100 { background: rgba(245, 158, 11, 0.22) !important; color: #fcd34d !important; }
+    body.dark-theme .bg-purple-100 { background: rgba(168, 85, 247, 0.22) !important; color: #d8b4fe !important; }
+    body.dark-theme .bg-slate-200 { background: rgba(51, 65, 85, 0.75) !important; color: #e2e8f0 !important; }
+    body.dark-theme .kpi-card-1 { border-top: 3px solid #38bdf8 !important; }
+    body.dark-theme .kpi-card-2 { border-top: 3px solid #818cf8 !important; }
+    body.dark-theme .kpi-card-3 { border-top: 3px solid #34d399 !important; }
+    body.dark-theme .kpi-card-4 { border-top: 3px solid #c084fc !important; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
+<body class="dark-theme bg-slate-50 text-slate-900 min-h-screen transition-colors duration-200">
 
   <!-- ==================== AUTH SCREEN ==================== -->
   <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
@@ -128,6 +241,9 @@
         </nav>
 
         <div class="hidden lg:flex items-center gap-2">
+          <button type="button" id="themeToggleBtn" title="Toggle Dark / Light Theme" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 hover:border-sky-400 text-sky-300 text-xs font-bold transition">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i> Light
+          </button>
           <button type="button" id="enablePushBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30 text-xs font-bold transition">
             <i data-lucide="bell" class="w-3.5 h-3.5"></i> Enable Desktop Alerts
           </button>
@@ -144,19 +260,19 @@
 
       <!-- KPI Row -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="kpi-card-1 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">Today's Numbers</div>
           <div id="statToday" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="kpi-card-2 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">Total Customers</div>
           <div id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="kpi-card-3 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">Upcoming Follow-ups</div>
           <div id="statFollowups" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="kpi-card-4 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
           <div class="text-xs font-semibold text-slate-500">Logged Calls</div>
           <div id="statFeedbacks" class="text-2xl font-extrabold text-purple-600 mt-1">0</div>
         </div>
@@ -1347,9 +1463,9 @@
         type: "bar",
         data: {
           labels: empStats.map(e => e.name),
-          datasets: [{ label: "Calls Logged", data: empStats.map(e => e.total), backgroundColor: "#2563eb", borderRadius: 8 }]
+          datasets: [{ label: "Calls Logged", data: empStats.map(e => e.total), backgroundColor: ["#38bdf8", "#818cf8", "#34d399", "#f472b6", "#fbbf24"], borderRadius: 8 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: document.body.classList.contains("dark-theme") ? "#cbd5e1" : "#334155" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: document.body.classList.contains("dark-theme") ? "#cbd5e1" : "#334155" }, grid: { color: document.body.classList.contains("dark-theme") ? "rgba(148,163,184,0.15)" : "#e2e8f0" } } } }
       });
 
       const ctx2 = document.getElementById("repStatusChart").getContext("2d");
@@ -1358,9 +1474,9 @@
         type: "doughnut",
         data: {
           labels: statuses,
-          datasets: [{ data: statusCounts, backgroundColor: ["#2563eb", "#10b981", "#94a3b8", "#f59e0b"] }]
+          datasets: [{ data: statusCounts, backgroundColor: ["#38bdf8", "#34d399", "#94a3b8", "#fbbf24"], borderWidth: 0 }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: document.body.classList.contains("dark-theme") ? "#e2e8f0" : "#334155" } } } }
       });
     }
     document.getElementById("reportPeriodSelect").addEventListener("change", renderManagerReports);
@@ -1680,7 +1796,25 @@
       showToast(`Alert scheduled for ${target.name} in 3 seconds...`);
     });
 
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark-theme", isDark);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) btn.innerHTML = isDark ? '<i data-lucide="sun" class="w-3.5 h-3.5"></i> Light' : '<i data-lucide="moon" class="w-3.5 h-3.5"></i> Dark';
+      if (window.lucide) lucide.createIcons();
+      if (state.activeView === "reports") renderManagerReports();
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const nextDark = !document.body.classList.contains("dark-theme");
+      try { localStorage.setItem("crm_theme_dark", nextDark ? "1" : "0"); } catch (e) {}
+      applyTheme(nextDark);
+    });
+
     window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const saved = localStorage.getItem("crm_theme_dark");
+        applyTheme(saved === null ? true : saved === "1");
+      } catch (e) { applyTheme(true); }
       if (window.lucide) lucide.createIcons();
       initSupabase();
       if (isSupabaseMode && supabaseClient) {
