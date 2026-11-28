@@ -427,7 +427,7 @@
               <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
             </a>
             <button type="button" id="detailEditBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Edit Info</button>
-            <button type="button" id="detailDeleteBtn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
+            <button type="button" id="detailDeleteBtn" class="admin-only px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
           </div>
         </div>
 
@@ -735,6 +735,15 @@
       if (fuRes.data) state.followups = fuRes.data;
     }
 
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
       el.textContent = msg;
@@ -938,11 +947,11 @@
           <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-bold text-slate-900">${c.name}</span>
+                <span class="font-bold text-slate-900">${esc(c.name)}</span>
                 ${latest ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusBadgeClass(latest.status)}">${latest.status}</span>` : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Not Called</span>'}
-                ${c.area ? `<span class="text-[11px] text-slate-500">• ${c.area}</span>` : ''}
+                ${c.area ? `<span class="text-[11px] text-slate-500">• ${esc(c.area)}</span>` : ''}
               </div>
-              <div class="text-xs font-semibold text-blue-600 mt-0.5">${c.phone}</div>
+              <div class="text-xs font-semibold text-blue-600 mt-0.5">${esc(c.phone)}</div>
             </div>
             <button type="button" data-open-cust="${c.id}" class="px-3.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
               Call & Log Feedback
@@ -988,11 +997,11 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-3 font-bold text-slate-900">
-              <button type="button" data-open-cust="${c.id}" class="hover:text-blue-600 hover:underline text-left">${c.name}</button>
+              <button type="button" data-open-cust="${c.id}" class="hover:text-blue-600 hover:underline text-left">${esc(c.name)}</button>
             </td>
-            <td class="py-3 px-3 font-medium text-slate-700">${c.phone}</td>
-            <td class="py-3 px-3 text-xs text-slate-600">${propInfo}</td>
-            <td class="py-3 px-3 text-xs font-semibold text-slate-700">${getEmployeeName(c.assigned_to)}</td>
+            <td class="py-3 px-3 font-medium text-slate-700">${esc(c.phone)}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">${esc(propInfo)}</td>
+            <td class="py-3 px-3 text-xs font-semibold text-slate-700">${esc(getEmployeeName(c.assigned_to))}</td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded-full text-xs font-bold ${latest ? statusBadgeClass(latest.status) : 'bg-slate-100 text-slate-500'}">
                 ${latest ? latest.status : 'No Feedback'}
@@ -1001,7 +1010,7 @@
             <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
               <button type="button" data-open-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Open</button>
               <button type="button" data-edit-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
-              <button type="button" data-del-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+              ${state.user?.role === "admin" ? `<button type="button" data-del-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>` : ""}
             </td>
           </tr>
         `;
@@ -1026,7 +1035,7 @@
         return `
           <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <div class="font-bold text-slate-900">${c.name} <span class="text-xs font-semibold text-blue-600 ml-1">${c.phone}</span></div>
+              <div class="font-bold text-slate-900">${esc(c.name)} <span class="text-xs font-semibold text-blue-600 ml-1">${esc(c.phone)}</span></div>
               <div class="text-xs text-emerald-700 font-semibold mt-0.5">
                 Scheduled: ${dt.toLocaleDateString()} at ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </div>
@@ -1072,9 +1081,9 @@
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${statusBadgeClass(fb.status)}">${fb.status}</span>
-                <span class="text-xs text-slate-500">${fb.employee_name || ''} • ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span class="text-xs text-slate-500">${esc(fb.employee_name || "")} • ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
-              <p class="text-sm text-slate-700 pt-1">${fb.notes || 'No notes recorded.'}</p>
+              <p class="text-sm text-slate-700 pt-1">${esc(fb.notes || "No notes recorded.")}</p>
             </div>
           `;
         }).join("");
@@ -1530,9 +1539,9 @@
           <button type="button" class="dismiss-notif text-slate-400 hover:text-white text-xs font-bold">✕</button>
         </div>
         <div class="mt-2">
-          <div class="font-extrabold text-sm">${customer.name}</div>
-          <div class="text-xs font-semibold text-sky-400">${customer.phone}</div>
-          <p class="text-xs text-slate-300 mt-1.5">Last Note: ${lastNote}</p>
+          <div class="font-extrabold text-sm">${esc(customer.name)}</div>
+          <div class="text-xs font-semibold text-sky-400">${esc(customer.phone)}</div>
+          <p class="text-xs text-slate-300 mt-1.5">Last Note: ${esc(lastNote)}</p>
           <div class="text-[11px] text-emerald-400 font-bold mt-2">Click to open customer page →</div>
         </div>
       `;
@@ -1575,8 +1584,8 @@
         const count = state.customers.filter(c => c.assigned_to === emp.id).length;
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 font-bold text-slate-900">${emp.full_name}</td>
-            <td class="py-3 px-4 text-xs text-slate-600">${emp.email || "—"}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${esc(emp.full_name)}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${esc(emp.email || "—")}</td>
             <td class="py-3 px-4">
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${emp.role}</span>
             </td>
