@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Estate CRM Pro — Supabase Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .nav-btn.active { background-color: #2563eb; color: #ffffff; }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .notif-card { animation: slideInRight 0.3s ease; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/30">
+          <i data-lucide="building-2" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">Real Estate CRM Pro</h1>
+        <p id="authSubtitle" class="text-xs text-slate-500">Enterprise Sales & Follow-up Platform</p>
+      </div>
+
+      <!-- Connection Status Pill -->
+      <div id="connStatusBar" class="hidden flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="connLabel" class="font-bold text-slate-700">Local Demo Mode</span>
+        </div>
+        <button type="button" id="openSetupBtn" class="text-blue-600 hover:text-blue-800 font-bold underline">Connect Supabase</button>
+      </div>
+
+      <!-- Public Sign-Up Locked for Enterprise Security -->
+      <div id="authModeTabs" class="hidden text-center text-[11px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2 px-3">
+        Private Company Portal • Contact your Manager for an employee account
+      </div>
+
+      <form id="loginForm" class="space-y-3.5" novalidate>
+        <div id="signUpFields" class="hidden space-y-3">
+          <div>
+            <label for="regName" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <input id="regName" type="text" placeholder="e.g. Belal Mohamed" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="regRole" class="block text-xs font-bold text-slate-700 mb-1">Role</label>
+            <select id="regRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+              <option value="admin">Manager (Admin)</option>
+              <option value="sales">Sales Employee</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="loginEmail" class="block text-xs font-bold text-slate-700 mb-1">Email or Username</label>
+          <input id="loginEmail" type="text" placeholder="e.g. belal@company.com or belal" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="loginPass" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="loginPass" type="password" placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div id="loginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shadow-md">
+          Sign In
+        </button>
+      </form>
+
+      <div id="demoBox" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+        <div class="text-xs text-slate-600">
+          <div class="font-bold text-slate-800">Demo Manager Account</div>
+          <div>User: <code class="font-bold text-blue-700">belal</code> • Pass: <code class="font-bold text-blue-700">123456</code></div>
+        </div>
+        <button type="button" id="fillDemoBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition shrink-0">Auto Fill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <header class="bg-slate-950 text-white sticky top-0 z-30 border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+              <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <div class="text-sm sm:text-base font-extrabold leading-tight flex items-center gap-2">
+                Real Estate CRM Pro
+                <span id="modeHeaderBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Demo</span>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                <span id="currentUserBadge" class="text-sky-400 font-semibold">Belal</span> • <span id="currentRoleBadge" class="uppercase">Admin</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="logoutBtnMobile" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-xs font-semibold">Logout</button>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-1.5" aria-label="Main Navigation">
+          <button type="button" data-view="today" class="nav-btn active px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">Today's Numbers</button>
+          <button type="button" data-view="customers" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">All Customers</button>
+          <button type="button" data-view="followups" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">
+            Follow-ups <span id="navFollowupCount" class="ml-1 px-1.5 py-0.5 rounded-full bg-blue-500/30 text-[10px]">0</span>
+          </button>
+          <button type="button" data-view="reports" class="admin-only nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">Manager Reports</button>
+          <button type="button" data-view="import" class="admin-only nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">Bulk Import</button>
+          <button type="button" data-view="team" class="admin-only nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">Team</button>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-2">
+          <button type="button" id="enablePushBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30 text-xs font-bold transition">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i> Enable Desktop Alerts
+          </button>
+          <button type="button" id="simAlertBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 hover:bg-amber-500/30 text-xs font-bold transition">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Test Alert (3s)
+          </button>
+          <button type="button" id="headerSetupBtn" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Supabase Setup</button>
+          <button type="button" id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 text-xs font-semibold transition">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Today's Numbers</div>
+          <div id="statToday" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Total Customers</div>
+          <div id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Upcoming Follow-ups</div>
+          <div id="statFollowups" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Logged Calls</div>
+          <div id="statFeedbacks" class="text-2xl font-extrabold text-purple-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 1: TODAY'S NUMBERS ==================== -->
+      <section id="view-today" class="view-section active space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Today's Customer Numbers</h2>
+              <p class="text-xs text-slate-500">Daily assigned calling queue. Click any customer to log call feedback or schedule follow-ups.</p>
+            </div>
+            <button type="button" id="addCustomerFromHomeBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add Customer
+            </button>
+          </div>
+          <div id="todayListContainer" class="divide-y divide-slate-200"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ALL CUSTOMERS ==================== -->
+      <section id="view-customers" class="view-section space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">All Customers</h2>
+              <p class="text-xs text-slate-500">Includes property requirements (Area, Property Type, Budget) and assigned sales agent.</p>
+            </div>
+            <button type="button" id="addCustomerBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add New Customer
+            </button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="customerSearchInput" type="text" placeholder="Search by name, phone, area, or property type..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-900 text-white text-xs uppercase">
+                  <th class="py-3 px-3 rounded-tl-xl">Customer</th>
+                  <th class="py-3 px-3">Phone</th>
+                  <th class="py-3 px-3">Property / Area / Budget</th>
+                  <th class="py-3 px-3">Assigned To</th>
+                  <th class="py-3 px-3">Latest Status</th>
+                  <th class="py-3 px-3 text-right rounded-tr-xl">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allCustomersBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div id="customersEmptyMsg" class="hidden py-10 text-center text-sm font-semibold text-slate-500">No results found.</div>
+          <div id="customersPagination" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-3 border-t border-slate-200 text-xs">
+            <div id="custPageInfo" class="font-semibold text-slate-600">Showing 0 of 0</div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="custPrevBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold text-slate-700">Previous</button>
+              <span id="custPageNum" class="font-bold text-slate-800">Page 1</span>
+              <button type="button" id="custNextBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold text-slate-700">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: UPCOMING FOLLOW-UPS ==================== -->
+      <section id="view-followups" class="view-section space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-1">Upcoming Follow-ups</h2>
+          <p class="text-xs text-slate-500 mb-4">Ordered chronologically by date and time. Past follow-ups are hidden automatically.</p>
+          <div id="upcomingFollowupsContainer" class="divide-y divide-slate-200"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: MANAGER REPORTS (ADMIN) ==================== -->
+      <section id="view-reports" class="view-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Manager Reports & Performance Analytics</h2>
+              <p class="text-xs text-slate-500">Daily and monthly call metrics per employee, status breakdown, and follow-up compliance.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="reportPeriodSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="month">This Month (30 Days)</option>
+              </select>
+              <button type="button" id="exportReportCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Calls Logged per Sales Employee</h3>
+              <div class="relative h-64">
+                <canvas id="repEmployeeChart"></canvas>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Customer Call Status Breakdown</h3>
+              <div class="relative h-64">
+                <canvas id="repStatusChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-900 text-white text-xs uppercase">
+                  <th class="py-3 px-4 rounded-tl-xl">Sales Employee</th>
+                  <th class="py-3 px-4 text-center">Total Calls</th>
+                  <th class="py-3 px-4 text-center">Follow-up</th>
+                  <th class="py-3 px-4 text-center">Interested</th>
+                  <th class="py-3 px-4 text-center">Not Interested</th>
+                  <th class="py-3 px-4 text-center">Cannot Afford</th>
+                  <th class="py-3 px-4 text-center rounded-tr-xl">Scheduled Follow-ups</th>
+                </tr>
+              </thead>
+              <tbody id="repEmployeeTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: BULK EXCEL / CSV IMPORT (ADMIN) ==================== -->
+      <section id="view-import" class="view-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Bulk Excel / CSV Data Migration</h2>
+              <p class="text-xs text-slate-500">Upload large customer spreadsheets (.xlsx or .csv), map columns, remove duplicate phones, and auto-assign via Round-Robin.</p>
+            </div>
+            <button type="button" id="downloadSampleCsvBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download Sample CSV
+            </button>
+          </div>
+
+          <!-- Upload Dropzone -->
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 space-y-3">
+            <i data-lucide="upload-cloud" class="w-10 h-10 text-blue-600 mx-auto"></i>
+            <div class="text-sm font-bold text-slate-800">Select an Excel (.xlsx / .xls) or CSV (.csv) file</div>
+            <input id="bulkFileInput" type="file" accept=".csv,.xlsx,.xls" class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-bold hover:file:bg-blue-700 cursor-pointer" />
+          </div>
+
+          <!-- Column Mapping & Options (Hidden until file parsed) -->
+          <div id="importMappingBox" class="hidden space-y-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Column Mapping (<span id="importRowCount">0</span> rows detected)</h3>
+              <span class="text-xs font-semibold text-blue-600">Chunked Batch Size: 500 rows/batch</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Customer Name *</label>
+                <select id="mapName" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Phone Number *</label>
+                <select id="mapPhone" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Email</label>
+                <select id="mapEmail" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Area / Location</label>
+                <select id="mapArea" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Property Type</label>
+                <select id="mapPropType" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Budget</label>
+                <select id="mapBudget" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></select>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-2 border-t border-slate-200">
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <input id="optDeduplicate" type="checkbox" checked class="rounded" />
+                Skip duplicate phone numbers automatically
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <input id="optRoundRobin" type="checkbox" checked class="rounded" />
+                Auto-assign equally across sales employees (Round-Robin)
+              </label>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="importProgressWrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-xs font-bold text-slate-700">
+                <span id="importProgressText">Importing...</span>
+                <span id="importProgressPct">0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+                <div id="importProgressBar" class="h-full bg-blue-600 transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" id="startImportBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                Start Chunked Import
+              </button>
+            </div>
+          </div>
+          <div id="importSummaryMsg" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5B: TEAM MANAGEMENT (ADMIN ONLY) ==================== -->
+      <section id="view-team" class="view-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Team & Employee Accounts (Admin Only)</h2>
+            <p class="text-xs text-slate-500">Create new Sales or Manager accounts securely. Public registration is disabled.</p>
+          </div>
+          <form id="addEmployeeForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200" novalidate>
+            <input id="newEmpName" type="text" placeholder="Full Name *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium" />
+            <input id="newEmpEmail" type="email" placeholder="Work Email *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium" />
+            <input id="newEmpPass" type="password" placeholder="Password (6+ chars) *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium" />
+            <select id="newEmpRole" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="sales">Sales Employee</option>
+              <option value="admin">Manager (Admin)</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Create Account</button>
+          </form>
+          <div id="addEmpMsg" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-900 text-white text-xs uppercase">
+                  <th class="py-3 px-4 rounded-tl-xl">Name</th>
+                  <th class="py-3 px-4">Email</th>
+                  <th class="py-3 px-4">Role</th>
+                  <th class="py-3 px-4 text-right rounded-tr-xl">Assigned Leads</th>
+                </tr>
+              </thead>
+              <tbody id="teamTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: CUSTOMER DETAIL ==================== -->
+      <section id="view-detail" class="view-section space-y-5">
+        <button type="button" id="backFromDetailBtn" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Customers
+        </button>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="detailName" class="text-2xl font-extrabold text-slate-900">Customer Name</h2>
+              <span id="detailStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">New</span>
+            </div>
+            <div id="detailPhone" class="text-sm font-semibold text-blue-600">01000000000</div>
+            <div id="detailMeta" class="text-xs text-slate-500"></div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <a id="detailWaBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
+            </a>
+            <button type="button" id="detailEditBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Edit Info</button>
+            <button type="button" id="detailDeleteBtn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="phone-call" class="w-4 h-4 text-blue-600"></i> Record Call Feedback
+            </h3>
+            <form id="feedbackForm" class="space-y-3.5" novalidate>
+              <div>
+                <label for="fbStatus" class="block text-xs font-bold text-slate-700 mb-1">Call Status *</label>
+                <select id="fbStatus" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium">
+                  <option value="">-- Select Call Status --</option>
+                  <option value="Follow-up">Follow-up</option>
+                  <option value="Not Interested">Not Interested</option>
+                  <option value="Interested (Call Later)">Interested (Call Later)</option>
+                  <option value="Cannot Afford">Cannot Afford</option>
+                </select>
+              </div>
+              <div>
+                <label for="fbNotes" class="block text-xs font-bold text-slate-700 mb-1">Call Notes (Optional)</label>
+                <textarea id="fbNotes" rows="3" placeholder="e.g. Wants 3-bedroom unit in New Damietta..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              </div>
+              <div id="fbError" class="hidden text-xs font-semibold text-rose-600"></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">Save Call Feedback</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar-plus" class="w-4 h-4 text-emerald-600"></i> Schedule Follow-up Callback
+            </h3>
+            <form id="followupForm" class="space-y-3.5" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="fuDate" class="block text-xs font-bold text-slate-700 mb-1">Date *</label>
+                  <input id="fuDate" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label for="fuTime" class="block text-xs font-bold text-slate-700 mb-1">Time *</label>
+                  <input id="fuTime" type="time" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+              <div id="fuError" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">Schedule Follow-up Reminder</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h3 class="text-base font-extrabold text-slate-900 mb-4">Previous Call Records</h3>
+          <div id="callHistoryList" class="space-y-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== ADD / EDIT CUSTOMER MODAL ==================== -->
+  <div id="customerModal" class="hidden fixed inset-0 z-40 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900">Add New Customer</h3>
+        <button type="button" id="closeModalBtn" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="customerForm" class="space-y-3" novalidate>
+        <input id="editCustomerId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="custNameInput" class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+            <input id="custNameInput" type="text" placeholder="e.g. Ahmed Hassan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="custPhoneInput" class="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
+            <input id="custPhoneInput" type="tel" placeholder="e.g. 01012345678" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="custEmailInput" class="block text-xs font-bold text-slate-700 mb-1">Email</label>
+            <input id="custEmailInput" type="email" placeholder="client@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="custAreaInput" class="block text-xs font-bold text-slate-700 mb-1">Area / Location</label>
+            <input id="custAreaInput" type="text" placeholder="e.g. New Damietta / Fifth Settlement" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="custPropInput" class="block text-xs font-bold text-slate-700 mb-1">Property Type</label>
+            <select id="custPropInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="">-- Select Type --</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Villa">Villa</option>
+              <option value="Duplex">Duplex</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Land">Land</option>
+            </select>
+          </div>
+          <div>
+            <label for="custBudgetInput" class="block text-xs font-bold text-slate-700 mb-1">Budget (EGP)</label>
+            <input id="custBudgetInput" type="text" placeholder="e.g. 3,500,000 EGP" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="custSourceInput" class="block text-xs font-bold text-slate-700 mb-1">Lead Source</label>
+            <input id="custSourceInput" type="text" placeholder="e.g. Facebook Ads / Referral" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="custAssignSelect" class="block text-xs font-bold text-slate-700 mb-1">Assigned Sales Employee</label>
+            <select id="custAssignSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></select>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+          <input id="custTodayCheck" type="checkbox" checked class="rounded border-slate-300" />
+          Include in Today's Calling List
+        </label>
+        <div id="custFormError" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE MODAL ==================== -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-40 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Delete Customer?</h3>
+      <p id="deleteModalMsg" class="text-sm text-slate-600">Are you sure?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelDeleteBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SUPABASE CONNECTION MODAL ==================== -->
+  <div id="supabaseModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i> Connect Supabase Backend
+        </h3>
+        <button type="button" id="closeSupaModalBtn" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Paste your Supabase Project URL and <strong>anon public key</strong> (from Supabase Dashboard → Project Settings → API) after running <code>supabase_schema.sql</code> in SQL Editor.
+      </p>
+      <form id="supaForm" class="space-y-3">
+        <div>
+          <label for="supaUrlInput" class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="supaUrlInput" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="supaKeyInput" class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
+          <input id="supaKeyInput" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="disconnectSupaBtn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Use Demo Mode</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save & Connect</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="notificationStack" class="fixed bottom-4 right-4 z-50 w-full max-w-sm space-y-2.5 px-4 sm:px-0"></div>
+  <div id="toastBanner" class="hidden fixed bottom-4 left-4 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION (Optional: hardcode here before deploying to Vercel)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = "https://bdwxaobxjnokwqkgwqag.supabase.co";
+    const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_R1mAdqTSa2VpqIapGJCukQ_vy0pr5CK";
+
+    const SUPA_CFG_KEY = "real_estate_supa_cfg_v1";
+    const DEMO_DATA_KEY = "real_estate_crm_pro_demo_v1";
+
+    let supabaseClient = null;
+    let isSupabaseMode = false;
+    let authMode = "signin"; // signin | signup
+
+    let state = {
+      user: null, // { id, name, email, role }
+      employees: [
+        { id: "emp_belal", full_name: "Belal Mohamed", role: "admin" },
+        { id: "emp_elbaz", full_name: "El-Baz", role: "sales" },
+        { id: "emp_mekkawy", full_name: "Mekkawy", role: "sales" },
+        { id: "emp_abdallah", full_name: "Abdallah", role: "sales" }
+      ],
+      customers: [],
+      feedbacks: [],
+      followups: [],
+      activeView: "today",
+      selectedCustomerId: null,
+      pendingDeleteId: null,
+      parsedImportRows: [],
+      parsedImportHeaders: [],
+      customerPage: 1,
+      customersPerPage: 50
+    };
+
+    const demoSeed = {
+      customers: [
+        { id: "c_1", name: "Ahmed El-Sayed", phone: "01012345678", email: "ahmed@mail.com", area: "New Damietta", property_type: "Apartment", budget: "3,200,000 EGP", lead_source: "Facebook", is_today: true, assigned_to: "emp_elbaz", created_at: new Date(Date.now() - 100000).toISOString() },
+        { id: "c_2", name: "Mona Abdelrahman", phone: "01123456789", email: "mona@mail.com", area: "Fifth Settlement", property_type: "Villa", budget: "12,500,000 EGP", lead_source: "Referral", is_today: true, assigned_to: "emp_mekkawy", created_at: new Date(Date.now() - 200000).toISOString() },
+        { id: "c_3", name: "Karim Mansour", phone: "01298765432", email: "", area: "New Damietta", property_type: "Duplex", budget: "4,800,000 EGP", lead_source: "Call", is_today: true, assigned_to: "emp_abdallah", created_at: new Date(Date.now() - 300000).toISOString() },
+        { id: "c_4", name: "Youssef Tarek", phone: "01555112233", email: "", area: "Zamalek", property_type: "Commercial", budget: "9,000,000 EGP", lead_source: "Website", is_today: false, assigned_to: "emp_elbaz", created_at: new Date(Date.now() - 400000).toISOString() }
+      ],
+      feedbacks: [
+        { id: "fb_1", customer_id: "c_1", employee_id: "emp_elbaz", employee_name: "El-Baz", status: "Follow-up", notes: "Asked for 5-year installment plan in New Damietta.", called_at: new Date(Date.now() - 3600000).toISOString() },
+        { id: "fb_2", customer_id: "c_2", employee_id: "emp_mekkawy", employee_name: "Mekkawy", status: "Interested (Call Later)", notes: "Requested callback after 6 PM.", called_at: new Date(Date.now() - 7200000).toISOString() },
+        { id: "fb_3", customer_id: "c_4", employee_id: "emp_elbaz", employee_name: "El-Baz", status: "Cannot Afford", notes: "Looking for lower down payment.", called_at: new Date(Date.now() - 86400000).toISOString() }
+      ],
+      followups: [
+        { id: "fu_1", customer_id: "c_1", employee_id: "emp_elbaz", scheduled_at: new Date(Date.now() + 45 * 60000).toISOString(), triggered: false },
+        { id: "fu_2", customer_id: "c_2", employee_id: "emp_mekkawy", scheduled_at: new Date(Date.now() + 120 * 60000).toISOString(), triggered: false }
+      ]
+    };
+
+    function getSupaConfig() {
+      try {
+        const raw = localStorage.getItem(SUPA_CFG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+        return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+      }
+      return null;
+    }
+
+    function initSupabase() {
+      const cfg = getSupaConfig();
+      const dot = document.getElementById("connDot");
+      const lbl = document.getElementById("connLabel");
+      const tabs = document.getElementById("authModeTabs");
+      const demoBox = document.getElementById("demoBox");
+      const hdrBadge = document.getElementById("modeHeaderBadge");
+
+      if (cfg && cfg.url && cfg.key && window.supabase) {
+        try {
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+          isSupabaseMode = true;
+          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+          lbl.textContent = "Supabase Connected (Live DB)";
+          tabs.classList.remove("hidden");
+          demoBox.classList.add("hidden");
+          hdrBadge.textContent = "Supabase Live";
+          hdrBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300";
+          document.getElementById("supaUrlInput").value = cfg.url;
+          document.getElementById("supaKeyInput").value = cfg.key;
+          return;
+        } catch (e) {}
+      }
+      supabaseClient = null;
+      isSupabaseMode = false;
+      dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+      lbl.textContent = "Local Demo Mode";
+      tabs.classList.add("hidden");
+      demoBox.classList.remove("hidden");
+      hdrBadge.textContent = "Demo";
+      hdrBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300";
+    }
+
+    function loadDemoData() {
+      try {
+        const raw = localStorage.getItem(DEMO_DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.customers = parsed.customers || [];
+          state.feedbacks = parsed.feedbacks || [];
+          state.followups = parsed.followups || [];
+          return;
+        }
+      } catch (e) {}
+      state.customers = JSON.parse(JSON.stringify(demoSeed.customers));
+      state.feedbacks = JSON.parse(JSON.stringify(demoSeed.feedbacks));
+      state.followups = JSON.parse(JSON.stringify(demoSeed.followups));
+    }
+
+    function saveDemoData() {
+      if (isSupabaseMode) return;
+      try {
+        localStorage.setItem(DEMO_DATA_KEY, JSON.stringify({
+          customers: state.customers,
+          feedbacks: state.feedbacks,
+          followups: state.followups
+        }));
+      } catch (e) {}
+    }
+
+    async function syncFromSupabase() {
+      if (!isSupabaseMode || !supabaseClient) return;
+      const [profRes, custRes, fbRes, fuRes] = await Promise.all([
+        supabaseClient.from("profiles").select("*").order("full_name"),
+        supabaseClient.from("customers").select("*").order("created_at", { ascending: false }),
+        supabaseClient.from("call_feedbacks").select("*").order("called_at", { ascending: false }),
+        supabaseClient.from("followups").select("*").order("scheduled_at", { ascending: true })
+      ]);
+      if (profRes.data && profRes.data.length) state.employees = profRes.data;
+      if (custRes.data) state.customers = custRes.data;
+      if (fbRes.data) state.feedbacks = fbRes.data;
+      if (fuRes.data) state.followups = fuRes.data;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function statusBadgeClass(status) {
+      if (status === "Follow-up") return "bg-blue-100 text-blue-700";
+      if (status === "Interested (Call Later)") return "bg-emerald-100 text-emerald-700";
+      if (status === "Not Interested") return "bg-slate-200 text-slate-700";
+      if (status === "Cannot Afford") return "bg-amber-100 text-amber-800";
+      return "bg-slate-100 text-slate-600";
+    }
+
+    function getEmployeeName(empId) {
+      const emp = state.employees.find(e => e.id === empId);
+      return emp ? emp.full_name : "Unassigned";
+    }
+
+    function getCustomerFeedbacks(custId) {
+      return state.feedbacks.filter(f => f.customer_id === custId).sort((a, b) => new Date(b.called_at) - new Date(a.called_at));
+    }
+
+    // =========================================================================
+    // SUPABASE SETUP MODAL
+    // =========================================================================
+    document.getElementById("openSetupBtn").addEventListener("click", () => document.getElementById("supabaseModal").classList.remove("hidden"));
+    document.getElementById("headerSetupBtn").addEventListener("click", () => document.getElementById("supabaseModal").classList.remove("hidden"));
+    document.getElementById("closeSupaModalBtn").addEventListener("click", () => document.getElementById("supabaseModal").classList.add("hidden"));
+
+    document.getElementById("supaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const url = document.getElementById("supaUrlInput").value.trim();
+      const key = document.getElementById("supaKeyInput").value.trim();
+      if (!url || !key) { showToast("Enter both Supabase URL and Anon Key."); return; }
+      try { localStorage.setItem(SUPA_CFG_KEY, JSON.stringify({ url, key })); } catch (err) {}
+      initSupabase();
+      document.getElementById("supabaseModal").classList.add("hidden");
+      showToast("Supabase connected! Sign in or create an account.");
+      if (state.user) doLogout();
+    });
+
+    document.getElementById("disconnectSupaBtn").addEventListener("click", () => {
+      try { localStorage.removeItem(SUPA_CFG_KEY); } catch (err) {}
+      initSupabase();
+      document.getElementById("supabaseModal").classList.add("hidden");
+      showToast("Switched to Local Demo Mode.");
+      if (state.user) doLogout();
+    });
+
+    // =========================================================================
+    // AUTHENTICATION (SUPABASE + DEMO FALLBACK)
+    // =========================================================================
+    // Public signup is disabled; accounts are created by Admin inside the Team tab.
+
+    document.getElementById("fillDemoBtn").addEventListener("click", () => {
+      document.getElementById("loginEmail").value = "belal";
+      document.getElementById("loginPass").value = "123456";
+      document.getElementById("loginError").classList.add("hidden");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+      const errEl = document.getElementById("loginError");
+      errEl.classList.add("hidden");
+
+      if (!email || !pass) {
+        errEl.textContent = "Email/Username and password are required.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (isSupabaseMode && supabaseClient) {
+        if (authMode === "signup") {
+          const fullName = document.getElementById("regName").value.trim() || email.split("@")[0];
+          const role = document.getElementById("regRole").value;
+          const { data, error } = await supabaseClient.auth.signUp({
+            email, password: pass, options: { data: { full_name: fullName, role } }
+          });
+          if (error) {
+            errEl.textContent = error.message;
+            errEl.classList.remove("hidden");
+            return;
+          }
+          if (!data.session) {
+            showToast("Account created! Check your email or disable email confirmation in Supabase to sign in.");
+            return;
+          }
+          await enterSupabaseApp(data.user);
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+          if (error) {
+            errEl.textContent = error.message;
+            errEl.classList.remove("hidden");
+            return;
+          }
+          await enterSupabaseApp(data.user);
+        }
+      } else {
+        // Local Demo Mode
+        if (email.toLowerCase() === "belal" && pass === "123456") {
+          state.user = { id: "emp_belal", name: "Belal Mohamed", email: "belal@company.com", role: "admin" };
+          loadDemoData();
+          launchAppShell();
+        } else {
+          errEl.textContent = "Invalid demo credentials. Use belal / 123456 or connect Supabase.";
+          errEl.classList.remove("hidden");
+        }
+      }
+    });
+
+    async function enterSupabaseApp(authUser) {
+      const { data: prof } = await supabaseClient.from("profiles").select("*").eq("id", authUser.id).single();
+      state.user = {
+        id: authUser.id,
+        name: prof?.full_name || authUser.email.split("@")[0],
+        email: authUser.email,
+        role: prof?.role || "admin"
+      };
+      await syncFromSupabase();
+      launchAppShell();
+    }
+
+    function launchAppShell() {
+      document.getElementById("currentUserBadge").textContent = state.user.name;
+      document.getElementById("currentRoleBadge").textContent = state.user.role;
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = state.user.role === "admin" ? "" : "none";
+      });
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      switchView("today");
+      startNotificationEngine();
+      showToast(`Welcome, ${state.user.name}!`);
+    }
+
+    async function doLogout() {
+      if (isSupabaseMode && supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+      }
+      state.user = null;
+      if (window._notifInterval) clearInterval(window._notifInterval);
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+      document.getElementById("notificationStack").innerHTML = "";
+    }
+    document.getElementById("logoutBtn").addEventListener("click", doLogout);
+    document.getElementById("logoutBtnMobile").addEventListener("click", doLogout);
+
+    // =========================================================================
+    // NAVIGATION & RENDERING
+    // =========================================================================
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      const sec = document.getElementById("view-" + viewName);
+      if (sec) sec.classList.add("active");
+      const btn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
+      if (btn) btn.classList.add("active");
+      renderAll();
+    }
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+
+    function renderAll() {
+      const now = Date.now();
+      const todayList = state.customers.filter(c => c.is_today);
+      const upcoming = state.followups
+        .filter(f => new Date(f.scheduled_at).getTime() > now && state.customers.some(c => c.id === f.customer_id))
+        .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at));
+
+      document.getElementById("statToday").textContent = todayList.length;
+      document.getElementById("statTotal").textContent = state.customers.length;
+      document.getElementById("statFollowups").textContent = upcoming.length;
+      document.getElementById("statFeedbacks").textContent = state.feedbacks.length;
+      document.getElementById("navFollowupCount").textContent = upcoming.length;
+
+      renderTodayList(todayList);
+      renderAllCustomers();
+      renderUpcomingFollowups(upcoming);
+      if (state.activeView === "reports") renderManagerReports();
+      if (state.activeView === "team") renderTeamTable();
+      if (state.activeView === "detail" && state.selectedCustomerId) renderCustomerDetail(state.selectedCustomerId);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderTodayList(list) {
+      const container = document.getElementById("todayListContainer");
+      if (!list.length) {
+        container.innerHTML = `<div class="py-10 text-center text-sm font-semibold text-slate-500">No numbers today.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(c => {
+        const latest = getCustomerFeedbacks(c.id)[0];
+        return `
+          <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-slate-900">${c.name}</span>
+                ${latest ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusBadgeClass(latest.status)}">${latest.status}</span>` : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Not Called</span>'}
+                ${c.area ? `<span class="text-[11px] text-slate-500">• ${c.area}</span>` : ''}
+              </div>
+              <div class="text-xs font-semibold text-blue-600 mt-0.5">${c.phone}</div>
+            </div>
+            <button type="button" data-open-cust="${c.id}" class="px-3.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
+              Call & Log Feedback
+            </button>
+          </div>
+        `;
+      }).join("");
+      container.querySelectorAll("[data-open-cust]").forEach(b => b.addEventListener("click", () => openCustomerDetail(b.dataset.openCust)));
+    }
+
+    function renderAllCustomers() {
+      const q = document.getElementById("customerSearchInput").value.trim().toLowerCase();
+      const sorted = [...state.customers].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const filtered = sorted.filter(c =>
+        c.name.toLowerCase().includes(q) ||
+        c.phone.includes(q) ||
+        (c.area || "").toLowerCase().includes(q) ||
+        (c.property_type || "").toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById("allCustomersBody");
+      const empty = document.getElementById("customersEmptyMsg");
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.customersPerPage));
+      if (state.customerPage > totalPages) state.customerPage = totalPages;
+      const startIdx = (state.customerPage - 1) * state.customersPerPage;
+      const pageItems = filtered.slice(startIdx, startIdx + state.customersPerPage);
+
+      document.getElementById("custPageInfo").textContent = filtered.length
+        ? `Showing ${startIdx + 1}–${Math.min(startIdx + pageItems.length, filtered.length)} of ${filtered.length.toLocaleString()} customers`
+        : "Showing 0 of 0";
+      document.getElementById("custPageNum").textContent = `Page ${state.customerPage} / ${totalPages}`;
+      document.getElementById("custPrevBtn").disabled = state.customerPage <= 1;
+      document.getElementById("custNextBtn").disabled = state.customerPage >= totalPages;
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      tbody.innerHTML = pageItems.map(c => {
+        const latest = getCustomerFeedbacks(c.id)[0];
+        const propInfo = [c.property_type, c.area, c.budget].filter(Boolean).join(" • ") || "—";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-bold text-slate-900">
+              <button type="button" data-open-cust="${c.id}" class="hover:text-blue-600 hover:underline text-left">${c.name}</button>
+            </td>
+            <td class="py-3 px-3 font-medium text-slate-700">${c.phone}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">${propInfo}</td>
+            <td class="py-3 px-3 text-xs font-semibold text-slate-700">${getEmployeeName(c.assigned_to)}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${latest ? statusBadgeClass(latest.status) : 'bg-slate-100 text-slate-500'}">
+                ${latest ? latest.status : 'No Feedback'}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+              <button type="button" data-open-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Open</button>
+              <button type="button" data-edit-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
+              <button type="button" data-del-cust="${c.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      tbody.querySelectorAll("[data-open-cust]").forEach(b => b.addEventListener("click", () => openCustomerDetail(b.dataset.openCust)));
+      tbody.querySelectorAll("[data-edit-cust]").forEach(b => b.addEventListener("click", () => openCustomerModal(b.dataset.editCust)));
+      tbody.querySelectorAll("[data-del-cust]").forEach(b => b.addEventListener("click", () => openDeleteModal(b.dataset.delCust)));
+    }
+    document.getElementById("customerSearchInput").addEventListener("input", () => { state.customerPage = 1; renderAllCustomers(); });
+    document.getElementById("custPrevBtn").addEventListener("click", () => { if (state.customerPage > 1) { state.customerPage--; renderAllCustomers(); } });
+    document.getElementById("custNextBtn").addEventListener("click", () => { state.customerPage++; renderAllCustomers(); });
+
+    function renderUpcomingFollowups(list) {
+      const container = document.getElementById("upcomingFollowupsContainer");
+      if (!list.length) {
+        container.innerHTML = `<div class="py-10 text-center text-sm font-semibold text-slate-500">No upcoming follow-ups scheduled.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(f => {
+        const c = state.customers.find(x => x.id === f.customer_id);
+        const dt = new Date(f.scheduled_at);
+        return `
+          <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900">${c.name} <span class="text-xs font-semibold text-blue-600 ml-1">${c.phone}</span></div>
+              <div class="text-xs text-emerald-700 font-semibold mt-0.5">
+                Scheduled: ${dt.toLocaleDateString()} at ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </div>
+            </div>
+            <button type="button" data-open-cust="${c.id}" class="px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">Open Customer Page</button>
+          </div>
+        `;
+      }).join("");
+      container.querySelectorAll("[data-open-cust]").forEach(b => b.addEventListener("click", () => openCustomerDetail(b.dataset.openCust)));
+    }
+
+    // =========================================================================
+    // CUSTOMER DETAIL, FEEDBACK & FOLLOW-UPS
+    // =========================================================================
+    function openCustomerDetail(id) {
+      state.selectedCustomerId = id;
+      switchView("detail");
+    }
+
+    function renderCustomerDetail(id) {
+      const c = state.customers.find(x => x.id === id);
+      if (!c) { switchView("customers"); return; }
+      const fbs = getCustomerFeedbacks(c.id);
+      const latest = fbs[0];
+
+      document.getElementById("detailName").textContent = c.name;
+      document.getElementById("detailPhone").textContent = c.phone;
+      const cleanPhone = String(c.phone || "").replace(/[^0-9]/g, "");
+      const waPhone = cleanPhone.startsWith("0") ? ("2" + cleanPhone) : cleanPhone;
+      document.getElementById("detailWaBtn").href = "https://wa.me/" + waPhone;
+      document.getElementById("detailMeta").textContent = [c.property_type, c.area, c.budget, c.email, c.lead_source ? `Source: ${c.lead_source}` : ""].filter(Boolean).join("  •  ");
+      const badge = document.getElementById("detailStatusBadge");
+      badge.textContent = latest ? latest.status : "No Feedback Yet";
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${latest ? statusBadgeClass(latest.status) : 'bg-slate-100 text-slate-600'}`;
+
+      const histEl = document.getElementById("callHistoryList");
+      if (!fbs.length) {
+        histEl.innerHTML = `<div class="text-sm text-slate-500">No previous call records yet.</div>`;
+      } else {
+        histEl.innerHTML = fbs.map(fb => {
+          const d = new Date(fb.called_at);
+          return `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${statusBadgeClass(fb.status)}">${fb.status}</span>
+                <span class="text-xs text-slate-500">${fb.employee_name || ''} • ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
+              <p class="text-sm text-slate-700 pt-1">${fb.notes || 'No notes recorded.'}</p>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    document.getElementById("backFromDetailBtn").addEventListener("click", () => switchView("customers"));
+    document.getElementById("detailEditBtn").addEventListener("click", () => openCustomerModal(state.selectedCustomerId));
+    document.getElementById("detailDeleteBtn").addEventListener("click", () => openDeleteModal(state.selectedCustomerId));
+
+    document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.getElementById("fbStatus").value;
+      const notes = document.getElementById("fbNotes").value.trim();
+      const err = document.getElementById("fbError");
+      if (!status) {
+        err.textContent = "Please choose one of the four call statuses.";
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+      const newFb = {
+        customer_id: state.selectedCustomerId,
+        employee_id: state.user.id,
+        employee_name: state.user.name,
+        status,
+        notes,
+        called_at: new Date().toISOString()
+      };
+      if (isSupabaseMode && supabaseClient) {
+        const { data, error } = await supabaseClient.from("call_feedbacks").insert(newFb).select().single();
+        if (error) { showToast("Error: " + error.message); return; }
+        state.feedbacks.unshift(data);
+      } else {
+        newFb.id = "fb_" + Date.now();
+        state.feedbacks.unshift(newFb);
+        saveDemoData();
+      }
+      document.getElementById("fbStatus").value = "";
+      document.getElementById("fbNotes").value = "";
+      renderAll();
+      showToast("Call feedback saved!");
+    });
+
+    document.getElementById("followupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dateStr = document.getElementById("fuDate").value;
+      const timeStr = document.getElementById("fuTime").value;
+      const err = document.getElementById("fuError");
+      if (!dateStr || !timeStr) {
+        err.textContent = "Date and time are required.";
+        err.classList.remove("hidden");
+        return;
+      }
+      const dt = new Date(`${dateStr}T${timeStr}`);
+      if (isNaN(dt.getTime()) || dt.getTime() <= Date.now()) {
+        err.textContent = "Past date or time is rejected. Pick a future time.";
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+      const newFu = {
+        customer_id: state.selectedCustomerId,
+        employee_id: state.user.id,
+        scheduled_at: dt.toISOString(),
+        triggered: false
+      };
+      if (isSupabaseMode && supabaseClient) {
+        const { data, error } = await supabaseClient.from("followups").insert(newFu).select().single();
+        if (error) { showToast("Error: " + error.message); return; }
+        state.followups.push(data);
+      } else {
+        newFu.id = "fu_" + Date.now();
+        state.followups.push(newFu);
+        saveDemoData();
+      }
+      document.getElementById("fuDate").value = "";
+      document.getElementById("fuTime").value = "";
+      renderAll();
+      showToast("Follow-up scheduled!");
+    });
+
+    // =========================================================================
+    // ADD / EDIT / DELETE CUSTOMER
+    // =========================================================================
+    function populateEmployeeSelect(selectedId) {
+      const sel = document.getElementById("custAssignSelect");
+      sel.innerHTML = `<option value="">-- Unassigned --</option>` +
+        state.employees.map(e => `<option value="${e.id}" ${e.id === selectedId ? 'selected' : ''}>${e.full_name} (${e.role})</option>`).join("");
+    }
+
+    function openCustomerModal(editId = null) {
+      const modal = document.getElementById("customerModal");
+      document.getElementById("custFormError").classList.add("hidden");
+      if (editId) {
+        const c = state.customers.find(x => x.id === editId);
+        if (!c) return;
+        document.getElementById("modalTitle").textContent = "Edit Customer";
+        document.getElementById("editCustomerId").value = c.id;
+        document.getElementById("custNameInput").value = c.name;
+        document.getElementById("custPhoneInput").value = c.phone;
+        document.getElementById("custEmailInput").value = c.email || "";
+        document.getElementById("custAreaInput").value = c.area || "";
+        document.getElementById("custPropInput").value = c.property_type || "";
+        document.getElementById("custBudgetInput").value = c.budget || "";
+        document.getElementById("custSourceInput").value = c.lead_source || "";
+        document.getElementById("custTodayCheck").checked = c.is_today;
+        populateEmployeeSelect(c.assigned_to);
+      } else {
+        document.getElementById("modalTitle").textContent = "Add New Customer";
+        document.getElementById("editCustomerId").value = "";
+        ["custNameInput", "custPhoneInput", "custEmailInput", "custAreaInput", "custPropInput", "custBudgetInput", "custSourceInput"].forEach(id => document.getElementById(id).value = "");
+        document.getElementById("custTodayCheck").checked = true;
+        populateEmployeeSelect(state.user.id);
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closeCustomerModal() { document.getElementById("customerModal").classList.add("hidden"); }
+    document.getElementById("addCustomerBtn").addEventListener("click", () => openCustomerModal());
+    document.getElementById("addCustomerFromHomeBtn").addEventListener("click", () => openCustomerModal());
+    document.getElementById("closeModalBtn").addEventListener("click", closeCustomerModal);
+    document.getElementById("cancelModalBtn").addEventListener("click", closeCustomerModal);
+
+    document.getElementById("customerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editCustomerId").value;
+      const name = document.getElementById("custNameInput").value.trim();
+      const phone = document.getElementById("custPhoneInput").value.trim();
+      const err = document.getElementById("custFormError");
+
+      if (!name || !phone) {
+        err.textContent = "Name and phone number are required.";
+        err.classList.remove("hidden");
+        return;
+      }
+      const duplicate = state.customers.find(c => c.phone === phone && c.id !== editId);
+      if (duplicate) {
+        err.textContent = "Duplicate phone number rejected: this number already exists.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      const payload = {
+        name,
+        phone,
+        email: document.getElementById("custEmailInput").value.trim(),
+        area: document.getElementById("custAreaInput").value.trim(),
+        property_type: document.getElementById("custPropInput").value,
+        budget: document.getElementById("custBudgetInput").value.trim(),
+        lead_source: document.getElementById("custSourceInput").value.trim(),
+        is_today: document.getElementById("custTodayCheck").checked,
+        assigned_to: document.getElementById("custAssignSelect").value || null
+      };
+
+      if (isSupabaseMode && supabaseClient) {
+        if (editId) {
+          const { data, error } = await supabaseClient.from("customers").update(payload).eq("id", editId).select().single();
+          if (error) { err.textContent = error.message; err.classList.remove("hidden"); return; }
+          const idx = state.customers.findIndex(x => x.id === editId);
+          if (idx >= 0) state.customers[idx] = data;
+        } else {
+          payload.created_by = state.user.id;
+          const { data, error } = await supabaseClient.from("customers").insert(payload).select().single();
+          if (error) { err.textContent = error.message; err.classList.remove("hidden"); return; }
+          state.customers.unshift(data);
+        }
+      } else {
+        if (editId) {
+          const idx = state.customers.findIndex(x => x.id === editId);
+          if (idx >= 0) state.customers[idx] = { ...state.customers[idx], ...payload };
+        } else {
+          state.customers.unshift({ id: "c_" + Date.now(), created_at: new Date().toISOString(), ...payload });
+        }
+        saveDemoData();
+      }
+      closeCustomerModal();
+      renderAll();
+      showToast(editId ? "Customer updated!" : "New customer added!");
+    });
+
+    function openDeleteModal(id) {
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      state.pendingDeleteId = id;
+      document.getElementById("deleteModalMsg").textContent = `Delete "${c.name}" (${c.phone})?`;
+      document.getElementById("deleteModal").classList.remove("hidden");
+    }
+    document.getElementById("cancelDeleteBtn").addEventListener("click", () => {
+      state.pendingDeleteId = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+    });
+    document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+      const id = state.pendingDeleteId;
+      if (!id) return;
+      if (isSupabaseMode && supabaseClient) {
+        const { error } = await supabaseClient.from("customers").delete().eq("id", id);
+        if (error) { showToast("Error: " + error.message); return; }
+      }
+      state.customers = state.customers.filter(c => c.id !== id);
+      state.feedbacks = state.feedbacks.filter(f => f.customer_id !== id);
+      state.followups = state.followups.filter(f => f.customer_id !== id);
+      saveDemoData();
+      state.pendingDeleteId = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+      if (state.selectedCustomerId === id) switchView("customers");
+      else renderAll();
+      showToast("Customer deleted.");
+    });
+
+    // =========================================================================
+    // MANAGER DAILY & MONTHLY REPORTS (CHART.JS + EXPORT)
+    // =========================================================================
+    let repEmpChart = null, repStatChart = null;
+
+    function getFilteredFeedbacks() {
+      const period = document.getElementById("reportPeriodSelect").value;
+      const now = Date.now();
+      return state.feedbacks.filter(fb => {
+        const t = new Date(fb.called_at).getTime();
+        if (period === "today") return (now - t) <= 86400000;
+        if (period === "month") return (now - t) <= 30 * 86400000;
+        return true;
+      });
+    }
+
+    function renderManagerReports() {
+      const fbs = getFilteredFeedbacks();
+      const statuses = ["Follow-up", "Interested (Call Later)", "Not Interested", "Cannot Afford"];
+      const statusCounts = statuses.map(s => fbs.filter(f => f.status === s).length);
+
+      const empStats = state.employees.map(emp => {
+        const empFbs = fbs.filter(f => f.employee_id === emp.id || f.employee_name === emp.full_name);
+        const empFus = state.followups.filter(fu => fu.employee_id === emp.id);
+        return {
+          name: emp.full_name,
+          total: empFbs.length,
+          fu: empFbs.filter(f => f.status === "Follow-up").length,
+          int: empFbs.filter(f => f.status === "Interested (Call Later)").length,
+          notInt: empFbs.filter(f => f.status === "Not Interested").length,
+          cant: empFbs.filter(f => f.status === "Cannot Afford").length,
+          scheduled: empFus.length
+        };
+      });
+
+      document.getElementById("repEmployeeTableBody").innerHTML = empStats.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${r.name}</td>
+          <td class="py-3 px-4 text-center font-extrabold text-blue-600">${r.total}</td>
+          <td class="py-3 px-4 text-center">${r.fu}</td>
+          <td class="py-3 px-4 text-center text-emerald-700 font-semibold">${r.int}</td>
+          <td class="py-3 px-4 text-center">${r.notInt}</td>
+          <td class="py-3 px-4 text-center">${r.cant}</td>
+          <td class="py-3 px-4 text-center font-bold text-purple-700">${r.scheduled}</td>
+        </tr>
+      `).join("");
+
+      const ctx1 = document.getElementById("repEmployeeChart").getContext("2d");
+      if (repEmpChart) repEmpChart.destroy();
+      repEmpChart = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: empStats.map(e => e.name),
+          datasets: [{ label: "Calls Logged", data: empStats.map(e => e.total), backgroundColor: "#2563eb", borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+
+      const ctx2 = document.getElementById("repStatusChart").getContext("2d");
+      if (repStatChart) repStatChart.destroy();
+      repStatChart = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: statuses,
+          datasets: [{ data: statusCounts, backgroundColor: ["#2563eb", "#10b981", "#94a3b8", "#f59e0b"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+    document.getElementById("reportPeriodSelect").addEventListener("change", renderManagerReports);
+
+    document.getElementById("exportReportCsvBtn").addEventListener("click", () => {
+      const fbs = getFilteredFeedbacks();
+      const rows = [["Employee", "Total Calls", "Follow-up", "Interested", "Not Interested", "Cannot Afford"]];
+      state.employees.forEach(emp => {
+        const ef = fbs.filter(f => f.employee_id === emp.id || f.employee_name === emp.full_name);
+        rows.push([
+          emp.full_name, ef.length,
+          ef.filter(f => f.status === "Follow-up").length,
+          ef.filter(f => f.status === "Interested (Call Later)").length,
+          ef.filter(f => f.status === "Not Interested").length,
+          ef.filter(f => f.status === "Cannot Afford").length
+        ]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "manager_sales_report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Manager report exported!");
+    });
+
+    // =========================================================================
+    // BULK EXCEL / CSV IMPORT (COLUMN MAPPING + DEDUP + CHUNKED UPLOAD + ROUND ROBIN)
+    // =========================================================================
+    document.getElementById("downloadSampleCsvBtn").addEventListener("click", () => {
+      const sample = "Customer Name,Phone Number,Email,Area,Property Type,Budget\nOmar Khaled,01099887766,omar@mail.com,New Damietta,Apartment,3000000 EGP\nSara Mahmoud,01188776655,sara@mail.com,Fifth Settlement,Villa,11000000 EGP";
+      const blob = new Blob([sample], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sample_leads_import.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("bulkFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!json.length) { showToast("File is empty."); return; }
+
+      state.parsedImportRows = json;
+      state.parsedImportHeaders = Object.keys(json[0]);
+      document.getElementById("importRowCount").textContent = json.length.toLocaleString();
+      document.getElementById("importMappingBox").classList.remove("hidden");
+      document.getElementById("importSummaryMsg").classList.add("hidden");
+
+      const fillMapSelect = (id, hints) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = `<option value="">-- Ignore --</option>` +
+          state.parsedImportHeaders.map(h => `<option value="${h}">${h}</option>`).join("");
+        const match = state.parsedImportHeaders.find(h => hints.some(k => h.toLowerCase().includes(k)));
+        if (match) sel.value = match;
+      };
+      fillMapSelect("mapName", ["name", "client", "customer"]);
+      fillMapSelect("mapPhone", ["phone", "mobile", "tel", "number"]);
+      fillMapSelect("mapEmail", ["email", "mail"]);
+      fillMapSelect("mapArea", ["area", "location", "city"]);
+      fillMapSelect("mapPropType", ["type", "property", "unit"]);
+      fillMapSelect("mapBudget", ["budget", "price"]);
+    });
+
+    document.getElementById("startImportBtn").addEventListener("click", async () => {
+      const colName = document.getElementById("mapName").value;
+      const colPhone = document.getElementById("mapPhone").value;
+      if (!colName || !colPhone) { showToast("Map at least Name and Phone Number."); return; }
+
+      const colEmail = document.getElementById("mapEmail").value;
+      const colArea = document.getElementById("mapArea").value;
+      const colProp = document.getElementById("mapPropType").value;
+      const colBudget = document.getElementById("mapBudget").value;
+      const dedup = document.getElementById("optDeduplicate").checked;
+      const roundRobin = document.getElementById("optRoundRobin").checked;
+
+      const existingPhones = new Set(state.customers.map(c => c.phone));
+      const salesEmps = state.employees.filter(e => e.role === "sales");
+      const pool = salesEmps.length ? salesEmps : state.employees;
+
+      const toInsert = [];
+      let skipped = 0;
+      state.parsedImportRows.forEach((row, idx) => {
+        const name = String(row[colName] || "").trim();
+        const phone = String(row[colPhone] || "").trim();
+        if (!name || !phone) { skipped++; return; }
+        if (dedup && existingPhones.has(phone)) { skipped++; return; }
+        existingPhones.add(phone);
+        toInsert.push({
+          name,
+          phone,
+          email: colEmail ? String(row[colEmail] || "").trim() : "",
+          area: colArea ? String(row[colArea] || "").trim() : "",
+          property_type: colProp ? String(row[colProp] || "").trim() : "",
+          budget: colBudget ? String(row[colBudget] || "").trim() : "",
+          lead_source: "Bulk Import",
+          is_today: true,
+          assigned_to: roundRobin && pool.length ? pool[toInsert.length % pool.length].id : state.user.id
+        });
+      });
+
+      const wrap = document.getElementById("importProgressWrap");
+      const bar = document.getElementById("importProgressBar");
+      const pctEl = document.getElementById("importProgressPct");
+      const txtEl = document.getElementById("importProgressText");
+      wrap.classList.remove("hidden");
+
+      const CHUNK = 500;
+      let inserted = 0;
+      for (let i = 0; i < toInsert.length; i += CHUNK) {
+        const batch = toInsert.slice(i, i + CHUNK);
+        if (isSupabaseMode && supabaseClient) {
+          const { data, error } = await supabaseClient.from("customers").insert(batch).select();
+          if (error) { showToast("Batch error: " + error.message); break; }
+          if (data) state.customers.unshift(...data);
+        } else {
+          batch.forEach((b, bi) => {
+            state.customers.unshift({ id: `c_imp_${Date.now()}_${i}_${bi}`, created_at: new Date().toISOString(), ...b });
+          });
+        }
+        inserted += batch.length;
+        const pct = Math.round((inserted / Math.max(1, toInsert.length)) * 100);
+        bar.style.width = pct + "%";
+        pctEl.textContent = pct + "%";
+        txtEl.textContent = `Imported ${inserted.toLocaleString()} of ${toInsert.length.toLocaleString()} customers...`;
+        await new Promise(r => setTimeout(r, 40));
+      }
+
+      saveDemoData();
+      renderAll();
+      const msg = document.getElementById("importSummaryMsg");
+      msg.textContent = `Migration Complete: ${inserted.toLocaleString()} customers imported (${skipped.toLocaleString()} duplicates/invalid rows skipped).`;
+      msg.classList.remove("hidden");
+      showToast(`Imported ${inserted} customers!`);
+    });
+
+    // =========================================================================
+    // REAL-TIME NOTIFICATION ENGINE (UC-5)
+    // =========================================================================
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    function showNotificationCard(customer) {
+      const fbs = getCustomerFeedbacks(customer.id);
+      const lastNote = fbs[0]?.notes || "No previous call notes recorded.";
+      const stack = document.getElementById("notificationStack");
+      const card = document.createElement("div");
+      card.className = "notif-card bg-slate-950 text-white border-l-4 border-amber-400 rounded-2xl shadow-2xl p-4 cursor-pointer hover:bg-slate-900 transition";
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2 text-amber-400 text-xs font-extrabold uppercase">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i> Follow-up Reminder Due!
+          </div>
+          <button type="button" class="dismiss-notif text-slate-400 hover:text-white text-xs font-bold">✕</button>
+        </div>
+        <div class="mt-2">
+          <div class="font-extrabold text-sm">${customer.name}</div>
+          <div class="text-xs font-semibold text-sky-400">${customer.phone}</div>
+          <p class="text-xs text-slate-300 mt-1.5">Last Note: ${lastNote}</p>
+          <div class="text-[11px] text-emerald-400 font-bold mt-2">Click to open customer page →</div>
+        </div>
+      `;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".dismiss-notif")) { card.remove(); return; }
+        card.remove();
+        openCustomerDetail(customer.id);
+      });
+      stack.appendChild(card);
+      if (window.lucide) lucide.createIcons();
+      playChime();
+      // Native OS Desktop Notification (works even when user is in another browser tab)
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const osNotif = new Notification(`Follow-up Due: ${customer.name}`, {
+            body: `Phone: ${customer.phone} — ${lastNote}`
+          });
+          osNotif.onclick = () => { window.focus(); openCustomerDetail(customer.id); };
+        } catch (e) {}
+      }
+    }
+
+    document.getElementById("enablePushBtn").addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        showToast("Desktop notifications are not supported in this browser.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        showToast("Desktop notifications enabled! Alerts will appear even in background tabs.");
+        document.getElementById("enablePushBtn").textContent = "Desktop Alerts ON";
+      } else {
+        showToast("Desktop notification permission was not granted.");
+      }
+    });
+
+    function renderTeamTable() {
+      const tbody = document.getElementById("teamTableBody");
+      tbody.innerHTML = state.employees.map(emp => {
+        const count = state.customers.filter(c => c.assigned_to === emp.id).length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-slate-900">${emp.full_name}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${emp.email || "—"}</td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${emp.role}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-extrabold text-slate-800">${count}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("addEmployeeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById("newEmpName").value.trim();
+      const email = document.getElementById("newEmpEmail").value.trim();
+      const password = document.getElementById("newEmpPass").value.trim();
+      const role = document.getElementById("newEmpRole").value;
+      const msgEl = document.getElementById("addEmpMsg");
+      msgEl.classList.add("hidden");
+
+      if (!fullName || !email || password.length < 6) {
+        msgEl.textContent = "Name, valid email, and a password of at least 6 characters are required.";
+        msgEl.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700";
+        return;
+      }
+
+      if (isSupabaseMode && supabaseClient) {
+        const cfg = getSupaConfig();
+        // Isolated client with persistSession: false so Admin stays logged in!
+        const tempClient = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { data, error } = await tempClient.auth.signUp({
+          email, password, options: { data: { full_name: fullName, role } }
+        });
+        if (error) {
+          msgEl.textContent = error.message;
+          msgEl.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700";
+          return;
+        }
+        await syncFromSupabase();
+      } else {
+        state.employees.push({ id: "emp_" + Date.now(), full_name: fullName, email, role });
+      }
+      document.getElementById("newEmpName").value = "";
+      document.getElementById("newEmpEmail").value = "";
+      document.getElementById("newEmpPass").value = "";
+      renderTeamTable();
+      msgEl.textContent = `Employee account created for ${fullName} (${email}).`;
+      msgEl.className = "p-3 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-700";
+      showToast("New employee added!");
+    });
+
+    function startNotificationEngine() {
+      if (window._notifInterval) clearInterval(window._notifInterval);
+      window._notifInterval = setInterval(async () => {
+        if (!state.user) return;
+        const now = Date.now();
+        let changed = false;
+        for (const f of state.followups) {
+          if (!f.triggered && new Date(f.scheduled_at).getTime() <= now) {
+            f.triggered = true;
+            changed = true;
+            if (isSupabaseMode && supabaseClient) {
+              supabaseClient.from("followups").update({ triggered: true }).eq("id", f.id).then(() => {});
+            }
+            const c = state.customers.find(x => x.id === f.customer_id);
+            if (c) showNotificationCard(c);
+          }
+        }
+        if (changed) {
+          saveDemoData();
+          renderAll();
+        }
+      }, 1500);
+    }
+
+    document.getElementById("simAlertBtn").addEventListener("click", async () => {
+      const target = state.customers[0];
+      if (!target) { showToast("Add a customer first."); return; }
+      const fu = {
+        customer_id: target.id,
+        employee_id: state.user.id,
+        scheduled_at: new Date(Date.now() + 3000).toISOString(),
+        triggered: false
+      };
+      if (isSupabaseMode && supabaseClient) {
+        const { data } = await supabaseClient.from("followups").insert(fu).select().single();
+        if (data) state.followups.push(data);
+      } else {
+        fu.id = "fu_demo_" + Date.now();
+        state.followups.push(fu);
+        saveDemoData();
+      }
+      renderAll();
+      showToast(`Alert scheduled for ${target.name} in 3 seconds...`);
+    });
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (window.lucide) lucide.createIcons();
+      initSupabase();
+      if (isSupabaseMode && supabaseClient) {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session?.user) {
+          await enterSupabaseApp(data.session.user);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
