@@ -389,7 +389,7 @@
             <div>
               <div class="text-sm sm:text-base font-extrabold leading-tight flex items-center gap-2">
                 <span><span style="color:#d4a853">KEY</span><span>VANO</span></span>
-                <span id="modeHeaderBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">Demo</span>
+                <span id="modeHeaderBadge" title="System Live" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
               </div>
               <div class="text-[11px] text-slate-400">
                 <span id="currentUserBadge" class="text-sky-400 font-semibold">Belal</span> • <span id="currentRoleBadge" class="uppercase">Admin</span>
@@ -1175,8 +1175,9 @@
           lbl.textContent = "Supabase Connected (Live DB)";
           tabs.classList.remove("hidden");
           demoBox.classList.add("hidden");
-          hdrBadge.textContent = "Supabase Live";
-          hdrBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300";
+          hdrBadge.textContent = "";
+          hdrBadge.title = "Connected Live";
+          hdrBadge.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0";
           document.getElementById("supaUrlInput").value = cfg.url;
           document.getElementById("supaKeyInput").value = cfg.key;
           return;
@@ -1188,8 +1189,9 @@
       lbl.textContent = "Local Demo Mode";
       tabs.classList.add("hidden");
       demoBox.classList.remove("hidden");
-      hdrBadge.textContent = "Demo";
-      hdrBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300";
+      hdrBadge.textContent = "";
+      hdrBadge.title = "Local Demo Mode";
+      hdrBadge.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
     }
 
     function loadDemoData() {
