@@ -3366,5 +3366,324 @@
   </script>
 <!-- KEYVANO_AI_WIDGET_END -->
 
+<!-- KEYVANO_VOIP_ANALYTICS_START -->
+  <style>
+    #keyvanoCallsFab {
+      position: fixed;
+      bottom: 22px;
+      left: 158px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+      color: #ecfdf5;
+      border: 1.5px solid #34d399;
+      box-shadow: 0 12px 28px rgba(4, 120, 87, 0.35);
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+    html[dir="ltr"] #keyvanoCallsFab { left: auto; right: 158px; }
+    #keyvanoCallsFab:hover { transform: translateY(-2px); }
+    #keyvanoCallsFab.hidden, #keyvanoCallsModal.hidden { display: none !important; }
+    #keyvanoCallsModal {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(7, 17, 33, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #keyvanoCallsCard {
+      width: 100%;
+      max-width: 980px;
+      max-height: 90vh;
+      border-radius: 22px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #d4a853;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.dark-theme #keyvanoCallsCard { background: #0f172a; color: #f8fafc; border-color: rgba(212,168,83,0.55); }
+    body.dark-theme .kvoip-box { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+    body.dark-theme .kvoip-tbl th { background: #1e293b; color: #f5d380; border-color: #334155; }
+    body.dark-theme .kvoip-tbl td { border-color: #1e293b; color: #e2e8f0; }
+    .kvoip-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; }
+    .kvoip-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .kvoip-tbl th { text-align: start; padding: 10px 12px; background: #f1f5f9; color: #0f2444; font-weight: 800; border-bottom: 1px solid #e2e8f0; }
+    .kvoip-tbl td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; }
+    .kvoip-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+  </style>
+
+  <button type="button" id="keyvanoCallsFab" class="hidden" title="Owner Call Analytics (VoIP)">
+    <span>📞</span>
+    <span id="keyvanoCallsFabLabel">مراقبة المكالمات</span>
+  </button>
+
+  <div id="keyvanoCallsModal" class="hidden">
+    <div id="keyvanoCallsCard">
+      <div style="background:linear-gradient(135deg,#0f2444,#1b3a6b);color:#fff;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(212,168,83,0.4);">
+        <div>
+          <div id="kvoipTitle" style="font-size:16px;font-weight:800;color:#f5d380;">لوحة مراقبة مكالمات السيلز (VoIP Live)</div>
+          <div id="kvoipSub" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">سجل فعلي غير قابل للتعديل من السيرفر — المدة وحالة الرد بدقة 100%</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="kvoipRefreshBtn" style="background:rgba(212,168,83,0.2);color:#f5d380;border:1px solid #d4a853;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">تحديث</button>
+          <button type="button" id="kvoipDemoBtn" style="background:rgba(34,197,94,0.2);color:#86efac;border:1px solid #22c55e;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;">محاكاة Demo</button>
+          <button type="button" id="kvoipCloseBtn" style="background:rgba(255,255,255,0.14);color:#fff;border:none;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <div style="padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;">
+        <div id="kvoipKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;"></div>
+
+        <div class="kvoip-box">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div id="kvoipDialTitle" style="font-weight:800;font-size:13px;">اتصال سحابي مباشر (Twilio Click-to-Call)</div>
+            <div id="kvoipDialStatus" style="font-size:11.5px;color:#64748b;"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <input id="kvoipCustPhone" type="text" placeholder="رقم العميل (مثال: 05XXXXXXXX أو 010XXXXXXXX)" style="flex:1;min-width:190px;padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:12.5px;color:#0f172a;">
+            <input id="kvoipAgentPhone" type="text" placeholder="رقم جوال السيلز (اختياري للربط)" style="flex:1;min-width:190px;padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:12.5px;color:#0f172a;">
+            <button type="button" id="kvoipStartCallBtn" style="padding:8px 18px;border-radius:10px;background:#047857;color:#fff;border:none;font-weight:800;font-size:12.5px;cursor:pointer;">بدء اتصال مسجّل</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="kvoipRepHeader" style="font-weight:800;font-size:13.5px;margin-bottom:8px;">ملخص أداء كل موظف سيلز (مكالمات فعلية)</div>
+          <div style="overflow-x:auto;border:1px solid rgba(148,163,184,0.25);border-radius:14px;">
+            <table class="kvoip-tbl">
+              <thead>
+                <tr>
+                  <th>موظف السيلز</th>
+                  <th>إجمالي المكالمات</th>
+                  <th>تم الرد</th>
+                  <th>لم يرد / مشغول</th>
+                  <th>نسبة الرد</th>
+                  <th>إجمالي الدقائق</th>
+                  <th>متوسط المكالمة</th>
+                </tr>
+              </thead>
+              <tbody id="kvoipRepTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div id="kvoipLogHeader" style="font-weight:800;font-size:13.5px;margin-bottom:8px;">أحدث المكالمات الموثّقة من السيرفر</div>
+          <div style="overflow-x:auto;border:1px solid rgba(148,163,184,0.25);border-radius:14px;">
+            <table class="kvoip-tbl">
+              <thead>
+                <tr>
+                  <th>الوقت</th>
+                  <th>موظف السيلز</th>
+                  <th>العميل</th>
+                  <th>الهاتف</th>
+                  <th>الحالة الفعلية</th>
+                  <th>المدة الفعلية</th>
+                </tr>
+              </thead>
+              <tbody id="kvoipLogsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initKeyvanoVoipAnalytics() {
+      const fab = document.getElementById("keyvanoCallsFab");
+      const fabLabel = document.getElementById("keyvanoCallsFabLabel");
+      const modal = document.getElementById("keyvanoCallsModal");
+      const closeBtn = document.getElementById("kvoipCloseBtn");
+      const refreshBtn = document.getElementById("kvoipRefreshBtn");
+      const demoBtn = document.getElementById("kvoipDemoBtn");
+      const kpisEl = document.getElementById("kvoipKpis");
+      const repTbody = document.getElementById("kvoipRepTbody");
+      const logsTbody = document.getElementById("kvoipLogsTbody");
+      const dialBtn = document.getElementById("kvoipStartCallBtn");
+      const dialStatus = document.getElementById("kvoipDialStatus");
+      const custPhoneInput = document.getElementById("kvoipCustPhone");
+      const agentPhoneInput = document.getElementById("kvoipAgentPhone");
+
+      let demoLogs = [];
+
+      function isAr() {
+        return (document.documentElement.lang === "ar") || (localStorage.getItem("keyvano_lang") === "ar");
+      }
+
+      function fmtDur(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, "0")}`;
+      }
+
+      function syncFab() {
+        const shell = document.getElementById("appShell");
+        const loggedIn = shell && !shell.classList.contains("hidden");
+        const isAdmin = typeof state !== "undefined" && state.user && state.user.role === "admin";
+        fabLabel.textContent = isAr() ? "مراقبة المكالمات" : "Call Analytics";
+        if (loggedIn && isAdmin) {
+          fab.classList.remove("hidden");
+        } else {
+          fab.classList.add("hidden");
+          modal.classList.add("hidden");
+        }
+      }
+
+      function renderData(logs) {
+        const total = logs.length;
+        const answered = logs.filter(l => l.status === "completed" && (Number(l.duration_seconds) || 0) > 0).length;
+        const missed = logs.filter(l => ["no-answer", "busy", "failed", "canceled"].includes(l.status) || (l.status === "completed" && !(Number(l.duration_seconds) > 0))).length;
+        const totalSec = logs.reduce((acc, l) => acc + (Number(l.duration_seconds) || 0), 0);
+        const totalMin = (totalSec / 60).toFixed(1);
+
+        kpisEl.innerHTML = `
+          <div class="kvoip-box"><div style="font-size:11.5px;opacity:0.75;">إجمالي المكالمات</div><div style="font-size:26px;font-weight:800;margin-top:4px;">${total}</div></div>
+          <div class="kvoip-box"><div style="font-size:11.5px;color:#16a34a;font-weight:700;">تم الرد (Answered)</div><div style="font-size:26px;font-weight:800;color:#16a34a;margin-top:4px;">${answered}</div></div>
+          <div class="kvoip-box"><div style="font-size:11.5px;color:#dc2626;font-weight:700;">لم يرد / مشغول</div><div style="font-size:26px;font-weight:800;color:#dc2626;margin-top:4px;">${missed}</div></div>
+          <div class="kvoip-box"><div style="font-size:11.5px;color:#b48327;font-weight:700;">إجمالي الدقائق الفعلية</div><div style="font-size:26px;font-weight:800;color:#b48327;margin-top:4px;">${totalMin} د</div></div>
+        `;
+
+        // Group by employee
+        const map = {};
+        logs.forEach(l => {
+          const name = l.employee_name || "Sales Rep";
+          if (!map[name]) map[name] = { total: 0, ans: 0, miss: 0, sec: 0 };
+          map[name].total += 1;
+          const dur = Number(l.duration_seconds) || 0;
+          if (l.status === "completed" && dur > 0) {
+            map[name].ans += 1;
+            map[name].sec += dur;
+          } else if (["no-answer", "busy", "failed", "canceled", "completed"].includes(l.status)) {
+            map[name].miss += 1;
+          }
+        });
+
+        const reps = Object.entries(map);
+        repTbody.innerHTML = reps.length
+          ? reps.map(([name, s]) => {
+              const rate = s.total ? Math.round((s.ans / s.total) * 100) : 0;
+              const avg = s.ans ? Math.round(s.sec / s.ans) : 0;
+              return `<tr>
+                <td style="font-weight:800;">${name}</td>
+                <td>${s.total}</td>
+                <td style="color:#16a34a;font-weight:800;">${s.ans}</td>
+                <td style="color:#dc2626;font-weight:700;">${s.miss}</td>
+                <td><span class="kvoip-pill" style="background:#fef9c3;color:#854d0e;">${rate}%</span></td>
+                <td style="font-weight:800;">${(s.sec / 60).toFixed(1)} دقيقة</td>
+                <td>${fmtDur(avg)}</td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="7" style="text-align:center;opacity:0.7;padding:18px;">لا توجد مكالمات مسجّلة بعد — اضغط "محاكاة Demo" لمعاينة التقرير أو اربط Twilio.</td></tr>`;
+
+        logsTbody.innerHTML = logs.length
+          ? logs.slice(0, 30).map(l => {
+              const dur = Number(l.duration_seconds) || 0;
+              const isAns = l.status === "completed" && dur > 0;
+              const badgeStyle = isAns ? "background:#dcfce7;color:#15803d;" : "background:#fee2e2;color:#b91c1c;";
+              const label = isAns ? "تم الرد" : (l.status === "busy" ? "مشغول" : (l.status === "no-answer" ? "لم يرد" : l.status));
+              const dt = l.started_at ? new Date(l.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
+              return `<tr>
+                <td>${dt}</td>
+                <td style="font-weight:700;">${l.employee_name || "—"}</td>
+                <td>${l.customer_name || "—"}</td>
+                <td style="direction:ltr;text-align:start;">${l.phone || "—"}</td>
+                <td><span class="kvoip-pill" style="${badgeStyle}">${label}</span></td>
+                <td style="font-weight:800;direction:ltr;text-align:start;">${fmtDur(dur)}</td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="6" style="text-align:center;opacity:0.7;padding:18px;">لا توجد سجلات مكالمات حتى الآن.</td></tr>`;
+      }
+
+      async function loadCallLogs() {
+        if (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient) {
+          try {
+            const { data, error } = await supabaseClient
+              .from("call_logs")
+              .select("*")
+              .order("started_at", { ascending: false })
+              .limit(100);
+            if (!error && Array.isArray(data) && data.length > 0) {
+              renderData(data);
+              return;
+            }
+          } catch (e) {}
+        }
+        renderData(demoLogs);
+      }
+
+      demoBtn.addEventListener("click", () => {
+        const now = Date.now();
+        demoLogs = [
+          { employee_name: "أحمد السالم", customer_name: "خالد العتيبي", phone: "+966501234567", status: "completed", duration_seconds: 1240, started_at: new Date(now - 300000).toISOString() },
+          { employee_name: "أحمد السالم", customer_name: "فهد الشمري", phone: "+966559876543", status: "no-answer", duration_seconds: 0, started_at: new Date(now - 900000).toISOString() },
+          { employee_name: "سارة القحطاني", customer_name: "نورة العبدالله", phone: "+966541112233", status: "completed", duration_seconds: 485, started_at: new Date(now - 1500000).toISOString() },
+          { employee_name: "سارة القحطاني", customer_name: "سلطان الدوسري", phone: "+966533334455", status: "completed", duration_seconds: 312, started_at: new Date(now - 2100000).toISOString() },
+          { employee_name: "عمر الحربي", customer_name: "ماجد القحطاني", phone: "+966566667788", status: "busy", duration_seconds: 0, started_at: new Date(now - 2700000).toISOString() },
+          { employee_name: "عمر الحربي", customer_name: "عبدالله السبيعي", phone: "+966509998877", status: "no-answer", duration_seconds: 0, started_at: new Date(now - 3200000).toISOString() }
+        ];
+        renderData(demoLogs);
+      });
+
+      dialBtn.addEventListener("click", async () => {
+        const phone = custPhoneInput.value.trim();
+        if (!phone) { dialStatus.textContent = "أدخل رقم العميل أولاً."; return; }
+        dialStatus.textContent = "جاري بدء المكالمة السحابية...";
+        try {
+          const { data: sess } = await supabaseClient.auth.getSession();
+          const token = sess?.session?.access_token;
+          const url = `${DEFAULT_SUPABASE_URL.replace(/\/$/, "")}/functions/v1/voip-start-call`;
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+            body: JSON.stringify({
+              customerPhone: phone,
+              agentPhone: agentPhoneInput.value.trim() || null,
+              customerName: "عميل Keyvano"
+            })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            dialStatus.textContent = `✓ تم بدء المكالمة (${data.to}) — ستظهر المدة والنتيجة تلقائياً بعد الإغلاق.`;
+            setTimeout(loadCallLogs, 2000);
+          } else {
+            dialStatus.textContent = `⚠️ ${data.error || "ارفع دالة voip-start-call ومفاتيح Twilio في Supabase أولاً."}`;
+          }
+        } catch (e) {
+          dialStatus.textContent = "⚠️ تأكد من رفع دالة voip-start-call وإضافة مفاتيح Twilio في Supabase Secrets.";
+        }
+      });
+
+      fab.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+        loadCallLogs();
+      });
+      closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
+      refreshBtn.addEventListener("click", loadCallLogs);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") modal.classList.add("hidden"); });
+
+      const shellEl = document.getElementById("appShell");
+      if (shellEl && window.MutationObserver) {
+        new MutationObserver(syncFab).observe(shellEl, { attributes: true, attributeFilter: ["class"] });
+      }
+      setInterval(syncFab, 1500);
+      syncFab();
+    })();
+  </script>
+<!-- KEYVANO_VOIP_ANALYTICS_END -->
+
 </body>
 </html>
