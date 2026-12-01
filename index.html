@@ -417,10 +417,6 @@
         </nav>
 
         <div class="hidden lg:flex items-center gap-2">
-          <button type="button" id="langToggleBtn" title="Switch Arabic / English" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 hover:border-amber-400 text-amber-300 text-xs font-extrabold transition">عربي</button>
-          <button type="button" id="themeToggleBtn" title="Toggle Dark / Light Theme" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 hover:border-sky-400 text-sky-300 text-xs font-bold transition">
-            <i data-lucide="sun" class="w-3.5 h-3.5"></i> Light
-          </button>
           <button type="button" id="enablePushBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30 text-xs font-bold transition">
             <i data-lucide="bell" class="w-3.5 h-3.5"></i> Enable Desktop Alerts
           </button>
@@ -953,6 +949,29 @@
                 <button type="button" id="logoutOtherSessionsBtn" class="text-xs font-bold text-rose-600 hover:underline">Log out of all other sessions</button>
                 <button type="button" id="updatePasswordBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Update Password</button>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Appearance & Language Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900">Appearance &amp; Language</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 gap-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Display Theme</div>
+                <div class="text-[11px] text-slate-500">Switch between Luxury Dark Mode and Executive Light Mode.</div>
+              </div>
+              <button type="button" id="themeToggleBtn" title="Toggle Dark / Light Theme" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shrink-0">
+                <i data-lucide="sun" class="w-3.5 h-3.5"></i> Light
+              </button>
+            </div>
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 gap-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Interface Language</div>
+                <div class="text-[11px] text-slate-500">Switch the entire system between Arabic (RTL) and English.</div>
+              </div>
+              <button type="button" id="langToggleBtn" title="Switch Arabic / English" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shrink-0">عربي</button>
             </div>
           </div>
         </div>
@@ -1501,6 +1520,7 @@
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
 
     function renderAll() {
+      setTimeout(() => { if (document.documentElement.lang === "ar") translateFullDOM("ar"); }, 0);
       const now = Date.now();
       const todayList = state.customers.filter(c => c.is_today);
       const upcoming = state.followups
@@ -1517,6 +1537,7 @@
       renderAllCustomers();
       renderUpcomingFollowups(upcoming);
       if (state.activeView === "reports") renderManagerReports();
+      if (document.documentElement.lang === "ar") translateFullDOM("ar");
       if (state.activeView === "team") renderTeamTable();
       if (state.activeView === "detail" && state.selectedCustomerId) renderCustomerDetail(state.selectedCustomerId);
       try { applyLanguage(localStorage.getItem("keyvano_lang") || "en"); } catch (e) {}
@@ -2684,6 +2705,230 @@
     });
 
 
+
+    // =========================================================================
+    // FULL-SYSTEM ARABIC (RTL) / ENGLISH TRANSLATION ENGINE
+    // =========================================================================
+    const FULL_AR_DICT = {
+      // Navigation & Header
+      "Today's Numbers": "أرقام اليوم",
+      "All Customers": "كل العملاء",
+      "Follow-ups": "المتابعات",
+      "Manager Reports": "تقارير المدير",
+      "Bulk Import": "استيراد إكسل",
+      "Team": "فريق العمل",
+      "Security": "الأمان",
+      "Profile": "الملف الشخصي",
+      "Enable Desktop Alerts": "تفعيل تنبيهات الشاشة",
+      "Desktop Alerts ON": "التنبيهات مفعّلة",
+      "Test Alert (3s)": "تجربة تنبيه (3ث)",
+      "Logout": "تسجيل الخروج",
+      "Light": "الوضع النهاري",
+      "Dark": "الوضع الليلي",
+      // Login Screen
+      "Sales Enablement Platform": "منصة تمكين المبيعات العقارية",
+      "Never miss a follow-up call again": "لن تفوتك مكالمة متابعة بعد اليوم",
+      "Automated schedule reminders, structured call feedback logging, and synchronized daily pipelines designed specifically for elite real estate sales teams.": "تذكيرات مواعيد تلقائية، تسجيل منظم لنتائج المكالمات، وقوائم يومية متزامنة مصممة خصيصاً لنخبة فرق مبيعات العقارات.",
+      "Daily numbers": "الأرقام اليومية",
+      "Real-time outbound target pacing, assigned lead quotas, and call conversions.": "متابعة فورية لأهداف المكالمات اليومية، حصص العملاء الموزعة، ومعدلات التحويل.",
+      "Call feedback": "نتائج المكالمات",
+      "Instant outcome logging with standardized real estate status chips in under 10 seconds.": "تسجيل فوري لنتيجة كل مكالمة بحالات عقارية موحّدة في أقل من 10 ثوانٍ.",
+      "Smart reminders": "تذكيرات ذكية",
+      "High-priority desktop alerts for overdue leads, site viewings, and live Meta ad leads.": "تنبيهات فورية على الشاشة للمتابعات المتأخرة، المعاينات، وعملاء إعلانات ميتا لحظة وصولهم.",
+      "System Operational": "النظام يعمل بكفاءة",
+      "Welcome back": "أهلاً بعودتك",
+      "Sign in to your corporate Keyvano workspace.": "سجّل دخولك إلى مساحة عمل Keyvano الخاصة بشركتك.",
+      "Work Email or Username": "البريد الإلكتروني أو اسم المستخدم",
+      "Password": "كلمة المرور",
+      "Forgot password?": "نسيت كلمة المرور؟",
+      "Sign In to Workspace": "تسجيل الدخول",
+      "Work Email": "البريد الإلكتروني للعمل",
+      "Send reset link": "إرسال رابط الاستعادة",
+      "Back to sign in": "العودة لتسجيل الدخول",
+      "Private Company Portal • Contact your Manager for an employee account": "بوابة خاصة بالشركة • تواصل مع المدير لإنشاء حساب موظف",
+      // KPI Cards & Home
+      "Total Customers": "إجمالي العملاء",
+      "Upcoming Follow-ups": "المتابعات القادمة",
+      "Logged Calls": "المكالمات المسجلة",
+      "Today's Calling List": "قائمة مكالمات اليوم",
+      "+ Add Customer": "+ إضافة عميل",
+      "Add Customer": "إضافة عميل",
+      "No numbers today.": "لا توجد أرقام اليوم.",
+      "Not Called": "لم يتم الاتصال",
+      "Call": "اتصال",
+      "WhatsApp": "واتساب",
+      "Call & Log Feedback": "متابعة وتسجيل نتيجة",
+      "No results found.": "لا توجد نتائج مطابقة.",
+      // Statuses
+      "Follow-up": "متابعة",
+      "Interested (Call Later)": "مهتم (اتصال لاحقاً)",
+      "Not Interested": "غير مهتم",
+      "Cannot Afford": "الميزانية غير مناسبة",
+      "No Feedback Yet": "لا توجد ملاحظات بعد",
+      // All Customers Table
+      "Customer": "العميل",
+      "Phone": "رقم الهاتف",
+      "Property / Area": "العقار / المنطقة",
+      "Assigned To": "السيلز المسؤول",
+      "Latest Status": "آخر حالة",
+      "Actions": "إجراءات",
+      "Action": "إجراء",
+      "View": "عرض",
+      "Edit": "تعديل",
+      "Edit Info": "تعديل البيانات",
+      "Delete": "حذف",
+      "Previous": "السابق",
+      "Next": "التالي",
+      // Customer Detail & Feedback
+      "Back to Customers": "العودة للعملاء",
+      "Record Call Feedback": "تسجيل نتيجة المكالمة",
+      "Call Status *": "حالة المكالمة *",
+      "Call Notes": "ملاحظات المكالمة",
+      "Save Feedback": "حفظ النتيجة",
+      "Schedule Follow-up": "جدولة متابعة",
+      "Follow-up Date *": "تاريخ المتابعة *",
+      "Follow-up Time *": "وقت المتابعة *",
+      "Save Follow-up": "حفظ موعد المتابعة",
+      "Call History": "سجل المكالمات السابقة",
+      "No call records yet.": "لا توجد مكالمات مسجلة بعد.",
+      // Follow-ups View
+      "Scheduled Follow-ups": "المتابعات المجدولة",
+      "No upcoming follow-ups scheduled.": "لا توجد متابعات قادمة مجدولة.",
+      "Open Customer": "فتح ملف العميل",
+      "Mark Done": "تم التنفيذ",
+      // Manager Reports
+      "Manager Daily & Monthly Reports": "تقارير المدير اليومية والشهرية",
+      "Daily": "يومي",
+      "Monthly": "شهري",
+      "All Time": "الكل",
+      "Export CSV Report": "تصدير تقرير CSV",
+      "Calls by Sales Employee": "المكالمات حسب موظف السيلز",
+      "Call Outcomes Breakdown": "توزيع نتائج المكالمات",
+      "Team Performance Summary": "ملخص أداء فريق المبيعات",
+      "Employee": "الموظف",
+      "Assigned Leads": "العملاء المعينين",
+      "Calls Logged": "المكالمات المسجلة",
+      "Interested": "مهتم",
+      // Bulk Import
+      "Bulk Excel / CSV Data Migration": "استيراد بيانات العملاء من إكسل / CSV",
+      "Download Sample CSV": "تحميل ملف نموذجي CSV",
+      "Select an Excel (.xlsx / .xls) or CSV (.csv) file": "اختر ملف إكسل (.xlsx / .xls) أو CSV",
+      "Choose File": "اختيار ملف",
+      "Skip duplicate phone numbers automatically": "تخطي أرقام الهواتف المكررة تلقائياً",
+      "Auto-assign equally across sales employees (Round-Robin)": "توزيع العملاء بالتساوي تلقائياً على السيلز (Round-Robin)",
+      "Start Chunked Import": "بدء الاستيراد",
+      // Team View
+      "Team & Employee Accounts": "إدارة فريق العمل وحسابات السيلز",
+      "Add New Employee": "إضافة موظف جديد",
+      "Full Name": "الاسم الكامل",
+      "Email": "البريد الإلكتروني",
+      "Role": "الصلاحية",
+      "Create Employee Account": "إنشاء حساب موظف",
+      "Name": "الاسم",
+      "Assigned": "العملاء",
+      // Security Center
+      "Enterprise Security Center": "مركز الأمان المتقدم",
+      "Emergency Lockdown, 2FA (TOTP), Soft-Delete Recycle Bin & Immutable Audit Trail.": "وضع الطوارئ، المصادقة الثنائية (2FA)، سلة المحذوفات، وسجل المراقبة غير القابل للتعديل.",
+      "Refresh Security Data": "تحديث بيانات الأمان",
+      "Emergency Lockdown Mode": "وضع الطوارئ (إغلاق فوري)",
+      "NORMAL": "الوضع الطبيعي",
+      "LOCKDOWN ON": "وضع الطوارئ مفعّل",
+      "Instantly freezes all Sales read/write access inside PostgreSQL RLS while keeping Admin control active.": "يجمّد وصول جميع موظفي السيلز فوراً من قلب قاعدة البيانات مع بقاء تحكم الأدمن كاملاً.",
+      "Activate Emergency Lockdown": "تفعيل وضع الطوارئ (إيقاف السيلز)",
+      "Disable Emergency Lockdown (Restore Access)": "إيقاف وضع الطوارئ (استعادة الدخول)",
+      "Two-Factor Authentication (2FA / TOTP)": "المصادقة الثنائية (2FA / TOTP)",
+      "NOT ENABLED": "غير مفعّلة",
+      "ACTIVE (TOTP)": "مفعّلة (TOTP)",
+      "Protect your Admin account with Google Authenticator or Authy 6-digit codes.": "احمِ حساب الأدمن بكود 6 أرقام عبر تطبيق Google Authenticator أو Authy.",
+      "Enable 2FA (Google Authenticator)": "تفعيل المصادقة الثنائية (Google Authenticator)",
+      "2FA is Active on This Account": "المصادقة الثنائية مفعّلة على هذا الحساب",
+      "Verify & Enable": "تأكيد وتفعيل",
+      "Recycle Bin (Soft-Deleted Leads)": "سلة المحذوفات (العملاء المؤرشفين)",
+      "Archived At": "تاريخ الأرشفة",
+      "Restore": "استرجاع",
+      "Recycle Bin is empty.": "سلة المحذوفات فارغة.",
+      "Immutable Security Audit Log": "سجل المراقبة الأمني (غير قابل للتعديل)",
+      "Event": "الحدث",
+      "Actor": "المنفّذ",
+      "Details": "التفاصيل",
+      "Timestamp": "التوقيت",
+      "No security audit events recorded yet.": "لا توجد أحداث أمنية مسجلة بعد.",
+      // Profile & Settings
+      "My Profile & Preferences": "الملف الشخصي والإعدادات",
+      "Manage your personal credentials, password security, and follow-up reminder timing.": "إدارة بياناتك الشخصية، أمان كلمة المرور، اللغة، المظهر، ومواعيد التنبيهات.",
+      "Personal Information & Contact": "البيانات الشخصية والتواصل",
+      "Active": "نشط",
+      "Corporate Email (Locked)": "البريد الإلكتروني للشركة (مقفل)",
+      "Phone Number": "رقم الهاتف",
+      "Save Changes": "حفظ التعديلات",
+      "Change Password & Session Security": "تغيير كلمة المرور وأمان الجلسات",
+      "High Security": "أمان عالي",
+      "New Password": "كلمة المرور الجديدة",
+      "Confirm New Password": "تأكيد كلمة المرور الجديدة",
+      "Enter a strong password": "أدخل كلمة مرور قوية",
+      "Log out of all other sessions": "تسجيل الخروج من كل الأجهزة الأخرى",
+      "Update Password": "تحديث كلمة المرور",
+      "Appearance & Language": "المظهر واللغة",
+      "Display Theme": "مظهر النظام",
+      "Switch between Luxury Dark Mode and Executive Light Mode.": "التبديل بين الوضع الليلي الفاخر والوضع النهاري الاحترافي.",
+      "Interface Language": "لغة الواجهة",
+      "Switch the entire system between Arabic (RTL) and English.": "تحويل النظام بالكامل بين اللغة العربية والإنجليزية.",
+      "Notification & Reminder Preferences": "تفضيلات التنبيهات والتذكيرات",
+      "Regional Market & Currency": "السوق والعملة الافتراضية",
+      "Reminder Lead Time Before Scheduled Follow-up": "توقيت التذكير قبل موعد المتابعة",
+      "At exact scheduled time (0 min)": "في نفس الموعد بالظبط (0 دقيقة)",
+      "15 minutes before (Recommended)": "قبل الموعد بـ 15 دقيقة (موصى به)",
+      "30 minutes before": "قبل الموعد بـ 30 دقيقة",
+      "Quiet Mode": "الوضع الصامت",
+      "Mute audio chimes during client meetings (visual banners stay active).": "كتم صوت الجرس أثناء الاجتماعات مع إبقاء التنبيهات المرئية شغالة.",
+      // Modals
+      "Add New Customer": "إضافة عميل جديد",
+      "Edit Customer": "تعديل بيانات العميل",
+      "Area / Location": "المنطقة / الموقع",
+      "Property Type": "نوع العقار",
+      "Budget (EGP)": "الميزانية",
+      "Lead Source": "مصدر العميل",
+      "Assigned Sales Employee": "موظف السيلز المسؤول",
+      "Include in Today's Calling List": "إضافة لقائمة مكالمات اليوم",
+      "Cancel": "إلغاء",
+      "Save Customer": "حفظ العميل",
+      "Confirm Delete": "تأكيد الحذف",
+      "2FA Verification Required": "مطلوب تأكيد المصادقة الثنائية (2FA)",
+      "Verify & Sign In": "تأكيد ودخول"
+    };
+
+    const _origTextNodes = new WeakMap();
+    function translateFullDOM(lang) {
+      const isAr = lang === "ar";
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parentTag = node.parentElement?.tagName;
+        if (!parentTag || parentTag === "SCRIPT" || parentTag === "STYLE" || parentTag === "CODE") continue;
+        if (!_origTextNodes.has(node)) {
+          _origTextNodes.set(node, node.nodeValue);
+        }
+        const orig = _origTextNodes.get(node);
+        const trimmed = orig.trim();
+        if (!trimmed) continue;
+        if (isAr) {
+          if (FULL_AR_DICT[trimmed]) {
+            node.nodeValue = orig.replace(trimmed, FULL_AR_DICT[trimmed]);
+          }
+        } else {
+          if (node.nodeValue !== orig) {
+            node.nodeValue = orig;
+          }
+        }
+      }
+      // Update language toggle button labels explicitly
+      const langLbl = isAr ? "English" : "عربي";
+      const hdrLang = document.getElementById("langToggleBtn");
+      const logLang = document.getElementById("loginLangToggleBtn");
+      if (hdrLang) hdrLang.textContent = langLbl;
+      if (logLang) logLang.textContent = langLbl;
+    }
+
     // =========================================================================
     // BILINGUAL AR/EN (RTL) + SAUDI ARABIA / GCC CURRENCY & PHONE ENGINE
     // =========================================================================
@@ -2804,6 +3049,7 @@
       if (logLang) logLang.textContent = btnLabel;
       try { localStorage.setItem("keyvano_lang", isAr ? "ar" : "en"); } catch (e) {}
       applyRegionalPlaceholders();
+      translateFullDOM(isAr ? "ar" : "en");
     }
 
     function toggleLanguage() {
