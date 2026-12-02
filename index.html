@@ -1958,12 +1958,17 @@
     document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
       const id = state.pendingDeleteId;
       if (!id) return;
+      const nowIso = new Date().toISOString();
       if (isSupabaseMode && supabaseClient) {
         const { error } = await supabaseClient
           .from("customers")
-          .update({ deleted_at: new Date().toISOString(), deleted_by: state.user.id })
+          .update({ deleted_at: nowIso, deleted_by: state.user.id })
           .eq("id", id);
         if (error) { showToast("Error: " + error.message); return; }
+      }
+      const deletedObj = state.customers.find(c => c.id === id);
+      if (deletedObj) {
+        state.deletedCustomers.unshift({ ...deletedObj, deleted_at: nowIso, deleted_by: state.user?.id || null });
       }
       state.customers = state.customers.filter(c => c.id !== id);
       state.feedbacks = state.feedbacks.filter(f => f.customer_id !== id);
@@ -1971,9 +1976,10 @@
       saveDemoData();
       state.pendingDeleteId = null;
       document.getElementById("deleteModal").classList.add("hidden");
+      if (typeof syncSecurityState === "function") await syncSecurityState();
       if (state.selectedCustomerId === id) switchView("customers");
       else renderAll();
-      showToast("Customer deleted.");
+      showToast("Customer archived to Recycle Bin.");
     });
 
     // =========================================================================
