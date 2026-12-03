@@ -427,6 +427,10 @@
           <button type="button" data-view="team" class="admin-only nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition">Team</button>
           <button type="button" data-view="security" class="admin-only nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-300 hover:bg-rose-900/50 hover:text-white transition">Security</button>
           <!-- KEYVANO_RENTALS_NAV_START -->
+          <button type="button" id="navPropertiesBtn" data-view="properties" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 hover:bg-slate-800 transition flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            <span id="navPropertiesLabel">الوحدات</span>
+          </button>
           <button type="button" id="navRentalsBtn" data-view="rentals" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 hover:text-white transition">
             <span id="navRentalsLabel">Rentals</span> <span id="navRentalsAlertCount" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-[10px]">0</span>
           </button>
@@ -1052,6 +1056,231 @@
       </section>
 
       <!-- KEYVANO_RENTALS_VIEW_START -->
+      <section id="view-properties" class="view-section space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-2xl font-extrabold text-slate-900">مخزون الوحدات العقارية | Properties Inventory</h2>
+              <span id="propAvailBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">0 Available</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1">إدارة الوحدات المتاحة (بيع وإيجار)، المطابقة الذكية مع ميزانيات العملاء، ومشاركة العروض عبر واتساب بضغطة زر.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnAddProperty" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>+ إضافة وحدة</span>
+            </button>
+            <label for="propExcelInput" class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>📥 استيراد إكسل</span>
+              <input type="file" id="propExcelInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button type="button" id="btnExportPropsCsv" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              📤 تصدير CSV
+            </button>
+            <button type="button" id="btnLoadSampleProps" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm transition">
+              ✨ بيانات تجريبية
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 uppercase">إجمالي الوحدات | Total</div>
+            <div id="kpiPropTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-bold text-emerald-600 uppercase">متاح للبيع/الإيجار | Available</div>
+            <div id="kpiPropAvailable" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-bold text-amber-600 uppercase">محجوز | Reserved</div>
+            <div id="kpiPropReserved" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-bold text-blue-600 uppercase">قيمة المتاح | Portfolio Value</div>
+            <div id="kpiPropValue" class="text-xl font-extrabold text-blue-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3">
+          <input type="text" id="propSearchInput" placeholder="ابحث بالكود، العنوان، الحي، أو الكمبوند..." class="md:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          <select id="propFilterPurpose" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+            <option value="all">كل الأغراض (بيع وإيجار)</option>
+            <option value="sale">بيع (Sale)</option>
+            <option value="rent">إيجار (Rent)</option>
+          </select>
+          <select id="propFilterType" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+            <option value="all">كل الأنواع</option>
+            <option value="apartment">شقة (Apartment)</option>
+            <option value="villa">فيلا (Villa)</option>
+            <option value="duplex">دوبلكس (Duplex)</option>
+            <option value="townhouse">تاون هاوس (Townhouse)</option>
+            <option value="commercial">تجاري / محل (Commercial)</option>
+            <option value="office">إداري / مكتب (Office)</option>
+            <option value="land">أرض (Land)</option>
+          </select>
+          <select id="propFilterStatus" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+            <option value="all">كل الحالات</option>
+            <option value="available">متاح (Available)</option>
+            <option value="reserved">محجوز (Reserved)</option>
+            <option value="sold">مباع (Sold)</option>
+            <option value="rented">مؤجر (Rented)</option>
+          </select>
+        </div>
+
+        <!-- Properties Cards Grid -->
+        <div id="propertiesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Add/Edit Property Modal -->
+      <div id="propertyModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl shadow-2xl overflow-hidden my-8">
+          <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <h3 id="propModalTitle" class="text-base font-bold">إضافة وحدة عقارية جديدة</h3>
+            <button type="button" id="closePropertyModalBtn" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+          </div>
+          <form id="propertyForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <input type="hidden" id="propEditId" />
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">كود الوحدة *</label>
+                <input type="text" id="propCode" required placeholder="KV-101" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">عنوان الوحدة *</label>
+                <input type="text" id="propTitle" required placeholder="شقة 165م بحري — التجمع الخامس / حي النرجس" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الغرض</label>
+                <select id="propPurpose" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="sale">بيع (Sale)</option>
+                  <option value="rent">إيجار (Rent)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">النوع</label>
+                <select id="propType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="apartment">شقة</option>
+                  <option value="villa">فيلا</option>
+                  <option value="duplex">دوبلكس</option>
+                  <option value="townhouse">تاون هاوس</option>
+                  <option value="commercial">تجاري</option>
+                  <option value="office">إداري</option>
+                  <option value="land">أرض</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">السعر *</label>
+                <input type="number" id="propPrice" required min="0" step="any" placeholder="4500000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">العملة</label>
+                <select id="propCurrency" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="EGP">ج.م (EGP)</option>
+                  <option value="SAR">ر.س (SAR)</option>
+                  <option value="QAR">ر.ق (QAR)</option>
+                  <option value="BHD">د.ب (BHD)</option>
+                  <option value="AED">د.إ (AED)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المدينة</label>
+                <input type="text" id="propCity" placeholder="القاهرة الجديدة / الرياض" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الحي / المنطقة</label>
+                <input type="text" id="propDistrict" placeholder="اللوتس / العزيزية / النرجس" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الكمبوند / المشروع</label>
+                <input type="text" id="propCompound" placeholder="ماونتن فيو / روشن" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المساحة (م²)</label>
+                <input type="number" id="propArea" min="0" placeholder="165" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الغرف</label>
+                <input type="number" id="propBeds" min="0" placeholder="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الحمامات</label>
+                <input type="number" id="propBaths" min="0" placeholder="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">التشطيب</label>
+                <select id="propFinishing" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="fully_finished">تشطيب كامل</option>
+                  <option value="semi_finished">نصف تشطيب</option>
+                  <option value="core_shell">على الطوب</option>
+                  <option value="furnished">مفروش بالكامل</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الحالة</label>
+                <select id="propStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="available">متاح (Available)</option>
+                  <option value="reserved">محجوز (Reserved)</option>
+                  <option value="sold">مباع (Sold)</option>
+                  <option value="rented">مؤجر (Rented)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">خطة السداد</label>
+                <input type="text" id="propPaymentPlan" placeholder="مقدم 10% وتقسيط 8 سنوات / كاش" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">اسم المالك (سري للإدارة)</label>
+                <input type="text" id="propOwnerName" placeholder="اختياري" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">جوال المالك (اختياري)</label>
+                <input type="text" id="propOwnerPhone" placeholder="+20... / +966..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات ومميزات الوحدة</label>
+                <input type="text" id="propNotes" placeholder="فيو جاردن، استلام فوري، جراج خاص..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" id="cancelPropertyModalBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">إلغاء</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">حفظ الوحدة</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Smart Matched Clients Modal -->
+      <div id="propMatchModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-xl shadow-2xl overflow-hidden">
+          <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold">🎯 العملاء المطابقون للوحدة</h3>
+              <p id="propMatchSubtitle" class="text-xs text-amber-300 mt-0.5"></p>
+            </div>
+            <button type="button" id="closePropMatchBtn" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+          </div>
+          <div id="propMatchList" class="p-5 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+      </div>
+
       <section id="view-rentals" class="view-section space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -4357,6 +4586,517 @@
     })();
   </script>
 <!-- KEYVANO_RENTALS_MODULE_END -->
+
+
+  <!-- =========================================================================
+       KEYVANO ENTERPRISE PROPERTIES INVENTORY & SMART CLIENT MATCHING MODULE
+       ========================================================================= -->
+  <script>
+  (function() {
+    const PROP_LS_KEY = "keyvano_properties_inventory_v1";
+    let propertiesList = [];
+
+    const TYPE_LABELS = {
+      apartment: "شقة | Apartment",
+      villa: "فيلا | Villa",
+      duplex: "دوبلكس | Duplex",
+      townhouse: "تاون هاوس | Townhouse",
+      commercial: "تجاري | Commercial",
+      office: "إداري | Office",
+      land: "أرض | Land"
+    };
+    const FINISH_LABELS = {
+      fully_finished: "تشطيب كامل",
+      semi_finished: "نصف تشطيب",
+      core_shell: "على الطوب",
+      furnished: "مفروش بالكامل"
+    };
+    const STATUS_STYLE = {
+      available: { label: "متاح", cls: "bg-emerald-100 text-emerald-700" },
+      reserved:  { label: "محجوز", cls: "bg-amber-100 text-amber-700" },
+      sold:      { label: "مباع", cls: "bg-rose-100 text-rose-700" },
+      rented:    { label: "مؤجر", cls: "bg-sky-100 text-sky-700" }
+    };
+
+    function safeEsc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function safeCsv(v) {
+      let s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function normalizeWaPhone(raw) {
+      let p = String(raw || "").replace(/[^\d+]/g, "");
+      if (p.startsWith("00")) p = p.slice(2);
+      else if (p.startsWith("+")) p = p.slice(1);
+      else if (/^01[0125]\d{8}$/.test(p)) p = "2" + p;
+      else if (/^05\d{8}$/.test(p)) p = "966" + p.slice(1);
+      return p;
+    }
+
+    function saveLocalProps() {
+      try { localStorage.setItem(PROP_LS_KEY, JSON.stringify(propertiesList)); } catch (e) {}
+    }
+
+    function loadLocalProps() {
+      try {
+        const raw = localStorage.getItem(PROP_LS_KEY);
+        if (raw) propertiesList = JSON.parse(raw) || [];
+      } catch (e) { propertiesList = []; }
+    }
+
+    async function loadProperties() {
+      if (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from("properties")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (!error && Array.isArray(data)) {
+            propertiesList = data;
+            saveLocalProps();
+            renderProperties();
+            return;
+          }
+        } catch (e) {}
+      }
+      loadLocalProps();
+      renderProperties();
+    }
+
+    function findMatchedCustomers(prop) {
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      if (!custs.length) return [];
+      const pPrice = Number(prop.price || 0);
+      const tokens = [prop.city, prop.district, prop.compound, prop.property_type, prop.title]
+        .filter(Boolean).map(x => String(x).toLowerCase());
+
+      return custs.map(c => {
+        let score = 0;
+        const reasons = [];
+        const blob = [c.name, c.notes, c.interest, c.location, c.project, c.budget].filter(Boolean).join(" ").toLowerCase();
+        // Check area/keyword overlap
+        for (const t of tokens) {
+          if (t.length >= 3 && blob.includes(t)) {
+            score += 45;
+            reasons.push("تطابق منطقة/نوع");
+            break;
+          }
+        }
+        // Check budget proximity (within +/- 30%)
+        const rawBudget = String(c.budget || c.notes || "").replace(/,/g, "");
+        const m = rawBudget.match(/\d{5,9}/);
+        if (m && pPrice > 0) {
+          const b = Number(m[0]);
+          if (b >= pPrice * 0.7 && b <= pPrice * 1.35) {
+            score += 55;
+            reasons.push("تطابق ميزانية");
+          }
+        }
+        // If no explicit budget/area yet, give mild match for active/interested leads
+        if (score === 0 && (c.status === "Interested" || c.status === "Follow-up" || !c.status)) {
+          score = 20;
+          reasons.push("عميل نشط للمتابعة");
+        }
+        return { customer: c, score, reasons };
+      })
+      .filter(x => x.score >= 20)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12);
+    }
+
+    function buildWhatsAppPitch(prop, clientName) {
+      const greeting = clientName ? `السلام عليكم أستاذ ${clientName}،\n` : `السلام عليكم ورحمة الله وبركاته،\n`;
+      const purposeTxt = prop.purpose === "rent" ? "للإيجار" : "للبيع";
+      const typeTxt = (TYPE_LABELS[prop.property_type] || prop.property_type).split("|")[0].trim();
+      const loc = [prop.compound, prop.district, prop.city].filter(Boolean).join(" — ");
+      const lines = [
+        greeting + `يسعدنا ترشيح وحدة مميزة ${purposeTxt} تناسب طلبك:`,
+        `🏢 ${prop.title} (كود: ${prop.unit_code})`,
+        loc ? `📍 الموقع: ${loc}` : "",
+        `📐 المساحة: ${prop.area_sqm || "-"} م² | ${prop.bedrooms || 0} غرف | ${prop.bathrooms || 0} حمام`,
+        `✨ التشطيب: ${FINISH_LABELS[prop.finishing] || prop.finishing}`,
+        `💰 السعر: ${fmtNum(prop.price)} ${prop.currency}`,
+        prop.payment_plan ? `💳 السداد: ${prop.payment_plan}` : "",
+        prop.notes ? `📝 مميزات إضافية: ${prop.notes}` : "",
+        `هل يناسبك نرتب معاينة للوحدة هذا الأسبوع؟`
+      ].filter(Boolean);
+      return lines.join("\n");
+    }
+
+    function renderProperties() {
+      const grid = document.getElementById("propertiesGrid");
+      if (!grid) return;
+
+      const q = (document.getElementById("propSearchInput")?.value || "").trim().toLowerCase();
+      const fPurpose = document.getElementById("propFilterPurpose")?.value || "all";
+      const fType = document.getElementById("propFilterType")?.value || "all";
+      const fStatus = document.getElementById("propFilterStatus")?.value || "all";
+
+      // KPIs
+      const total = propertiesList.length;
+      const avail = propertiesList.filter(p => p.status === "available");
+      const reserved = propertiesList.filter(p => p.status === "reserved").length;
+      const totalVal = avail.reduce((s, p) => s + Number(p.price || 0), 0);
+      const mainCurr = avail[0]?.currency || propertiesList[0]?.currency || "EGP";
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt("kpiPropTotal", fmtNum(total));
+      setTxt("kpiPropAvailable", fmtNum(avail.length));
+      setTxt("kpiPropReserved", fmtNum(reserved));
+      setTxt("kpiPropValue", fmtNum(totalVal) + " " + mainCurr);
+      setTxt("propAvailBadge", avail.length + " Available");
+
+      const filtered = propertiesList.filter(p => {
+        if (fPurpose !== "all" && p.purpose !== fPurpose) return false;
+        if (fType !== "all" && p.property_type !== fType) return false;
+        if (fStatus !== "all" && p.status !== fStatus) return false;
+        if (q) {
+          const hay = [p.unit_code, p.title, p.city, p.district, p.compound, p.notes].filter(Boolean).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <div class="text-3xl mb-2">🏢</div>
+            <div class="text-base font-bold text-slate-800">لا توجد وحدات مطابقة حالياً</div>
+            <p class="text-xs text-slate-500 mt-1">اضغط <b>+ إضافة وحدة</b> أو <b>📥 استيراد إكسل</b> أو <b>✨ بيانات تجريبية</b> للبدء فوراً.</p>
+          </div>`;
+        return;
+      }
+
+      const isAdmin = (typeof state !== "undefined" && state.user?.role === "admin");
+
+      grid.innerHTML = filtered.map(p => {
+        const st = STATUS_STYLE[p.status] || STATUS_STYLE.available;
+        const matches = findMatchedCustomers(p);
+        const loc = [p.district, p.city].filter(Boolean).join("، ") || "غير محدد";
+        const purposeBadge = p.purpose === "rent"
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">إيجار</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">بيع</span>';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-slate-900 text-amber-300">${safeEsc(p.unit_code)}</span>
+                  ${purposeBadge}
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 leading-snug mb-1">${safeEsc(p.title)}</h3>
+              <div class="text-xs text-slate-500 mb-3">📍 ${safeEsc(loc)}${p.compound ? " — " + safeEsc(p.compound) : ""}</div>
+              <div class="text-xl font-extrabold text-blue-600 mb-3">${fmtNum(p.price)} <span class="text-xs font-bold text-slate-500">${safeEsc(p.currency)}</span></div>
+              <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2.5 text-xs border border-slate-100">
+                <div><div class="font-extrabold text-slate-800">${safeEsc(p.area_sqm || "-")} م²</div><div class="text-[10px] text-slate-500">المساحة</div></div>
+                <div><div class="font-extrabold text-slate-800">${safeEsc(p.bedrooms || 0)} غرف</div><div class="text-[10px] text-slate-500">النوم</div></div>
+                <div><div class="font-extrabold text-slate-800">${safeEsc(FINISH_LABELS[p.finishing] || p.finishing)}</div><div class="text-[10px] text-slate-500">التشطيب</div></div>
+              </div>
+              ${p.payment_plan ? `<div class="mt-2.5 text-xs text-slate-600">💳 ${safeEsc(p.payment_plan)}</div>` : ""}
+              ${isAdmin && p.owner_name ? `<div class="mt-1.5 text-[11px] text-amber-700 font-semibold">🔒 المالك: ${safeEsc(p.owner_name)} ${p.owner_phone ? "(" + safeEsc(p.owner_phone) + ")" : ""}</div>` : ""}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="window.openPropMatches('${safeEsc(p.id)}')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                  🎯 مطابقين (${matches.length})
+                </button>
+                <button type="button" onclick="window.sharePropWhatsApp('${safeEsc(p.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  📲 عرض واتساب
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <select onchange="window.quickPropStatus('${safeEsc(p.id)}', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold">
+                  <option value="available" ${p.status === "available" ? "selected" : ""}>متاح</option>
+                  <option value="reserved" ${p.status === "reserved" ? "selected" : ""}>محجوز</option>
+                  <option value="sold" ${p.status === "sold" ? "selected" : ""}>مباع</option>
+                  <option value="rented" ${p.status === "rented" ? "selected" : ""}>مؤجر</option>
+                </select>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="window.editProperty('${safeEsc(p.id)}')" class="text-blue-600 hover:underline font-bold">تعديل</button>
+                  ${isAdmin ? `<button type="button" onclick="window.deleteProperty('${safeEsc(p.id)}')" class="text-rose-600 hover:underline font-bold">حذف</button>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openPropModal(prop) {
+      const modal = document.getElementById("propertyModal");
+      const form = document.getElementById("propertyForm");
+      if (!modal || !form) return;
+      form.reset();
+      document.getElementById("propEditId").value = prop ? prop.id : "";
+      document.getElementById("propModalTitle").textContent = prop ? "تعديل بيانات الوحدة" : "إضافة وحدة عقارية جديدة";
+      if (prop) {
+        document.getElementById("propCode").value = prop.unit_code || "";
+        document.getElementById("propTitle").value = prop.title || "";
+        document.getElementById("propPurpose").value = prop.purpose || "sale";
+        document.getElementById("propType").value = prop.property_type || "apartment";
+        document.getElementById("propPrice").value = prop.price || 0;
+        document.getElementById("propCurrency").value = prop.currency || "EGP";
+        document.getElementById("propCity").value = prop.city || "";
+        document.getElementById("propDistrict").value = prop.district || "";
+        document.getElementById("propCompound").value = prop.compound || "";
+        document.getElementById("propArea").value = prop.area_sqm || "";
+        document.getElementById("propBeds").value = prop.bedrooms || "";
+        document.getElementById("propBaths").value = prop.bathrooms || "";
+        document.getElementById("propFinishing").value = prop.finishing || "fully_finished";
+        document.getElementById("propStatus").value = prop.status || "available";
+        document.getElementById("propPaymentPlan").value = prop.payment_plan || "";
+        document.getElementById("propOwnerName").value = prop.owner_name || "";
+        document.getElementById("propOwnerPhone").value = prop.owner_phone || "";
+        document.getElementById("propNotes").value = prop.notes || "";
+      } else {
+        document.getElementById("propCode").value = "KV-" + (101 + propertiesList.length);
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closePropModal() {
+      document.getElementById("propertyModal")?.classList.add("hidden");
+    }
+
+    window.editProperty = function(id) {
+      const p = propertiesList.find(x => String(x.id) === String(id));
+      if (p) openPropModal(p);
+    };
+
+    window.sharePropWhatsApp = function(id, phoneOverride, clientName) {
+      const p = propertiesList.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const msg = encodeURIComponent(buildWhatsAppPitch(p, clientName || ""));
+      const phone = phoneOverride ? normalizeWaPhone(phoneOverride) : "";
+      const url = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    };
+
+    window.openPropMatches = function(id) {
+      const p = propertiesList.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const modal = document.getElementById("propMatchModal");
+      const sub = document.getElementById("propMatchSubtitle");
+      const list = document.getElementById("propMatchList");
+      if (!modal || !list) return;
+      sub.textContent = `${p.unit_code} — ${p.title} (${fmtNum(p.price)} ${p.currency})`;
+      const matches = findMatchedCustomers(p);
+      if (!matches.length) {
+        list.innerHTML = '<div class="text-center py-8 text-sm text-slate-500">لا يوجد عملاء مسجّلون مطابقون لهذه الوحدة حالياً.</div>';
+      } else {
+        list.innerHTML = matches.map(m => {
+          const c = m.customer;
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+              <div>
+                <div class="font-bold text-slate-900 text-sm">${safeEsc(c.name)}</div>
+                <div class="text-xs text-slate-500">${safeEsc(c.phone || "")} • ${safeEsc(m.reasons.join(" + "))}</div>
+              </div>
+              <button type="button" onclick="window.sharePropWhatsApp('${safeEsc(p.id)}','${safeEsc(c.phone || "")}','${safeEsc(c.name || "")}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+                📲 ابعت العرض
+              </button>
+            </div>`;
+        }).join("");
+      }
+      modal.classList.remove("hidden");
+    };
+
+    window.quickPropStatus = async function(id, newStatus) {
+      const p = propertiesList.find(x => String(x.id) === String(id));
+      if (!p) return;
+      p.status = newStatus;
+      if (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient) {
+        try {
+          await supabaseClient.from("properties").update({ status: newStatus }).eq("id", id);
+        } catch (e) {}
+      }
+      saveLocalProps();
+      renderProperties();
+      if (typeof showToast === "function") showToast("تم تحديث حالة الوحدة.");
+    };
+
+    window.deleteProperty = async function(id) {
+      if (!confirm("هل أنت متأكد من حذف هذه الوحدة؟")) return;
+      if (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from("properties").delete().eq("id", id);
+          if (error) { if (typeof showToast === "function") showToast("Error: " + error.message); return; }
+        } catch (e) {}
+      }
+      propertiesList = propertiesList.filter(x => String(x.id) !== String(id));
+      saveLocalProps();
+      renderProperties();
+      if (typeof showToast === "function") showToast("تم حذف الوحدة.");
+    };
+
+    document.getElementById("btnAddProperty")?.addEventListener("click", () => openPropModal(null));
+    document.getElementById("closePropertyModalBtn")?.addEventListener("click", closePropModal);
+    document.getElementById("cancelPropertyModalBtn")?.addEventListener("click", closePropModal);
+    document.getElementById("closePropMatchBtn")?.addEventListener("click", () => {
+      document.getElementById("propMatchModal")?.classList.add("hidden");
+    });
+
+    ["propSearchInput", "propFilterPurpose", "propFilterType", "propFilterStatus"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", renderProperties);
+      document.getElementById(id)?.addEventListener("change", renderProperties);
+    });
+
+    document.getElementById("propertyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("propEditId").value;
+      const payload = {
+        unit_code: document.getElementById("propCode").value.trim(),
+        title: document.getElementById("propTitle").value.trim(),
+        purpose: document.getElementById("propPurpose").value,
+        property_type: document.getElementById("propType").value,
+        price: Number(document.getElementById("propPrice").value || 0),
+        currency: document.getElementById("propCurrency").value,
+        city: document.getElementById("propCity").value.trim(),
+        district: document.getElementById("propDistrict").value.trim(),
+        compound: document.getElementById("propCompound").value.trim(),
+        area_sqm: Number(document.getElementById("propArea").value || 0),
+        bedrooms: Number(document.getElementById("propBeds").value || 0),
+        bathrooms: Number(document.getElementById("propBaths").value || 0),
+        finishing: document.getElementById("propFinishing").value,
+        status: document.getElementById("propStatus").value,
+        payment_plan: document.getElementById("propPaymentPlan").value.trim(),
+        owner_name: document.getElementById("propOwnerName").value.trim(),
+        owner_phone: document.getElementById("propOwnerPhone").value.trim(),
+        notes: document.getElementById("propNotes").value.trim()
+      };
+
+      const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
+      if (editId) {
+        if (useSb) {
+          const { error } = await supabaseClient.from("properties").update(payload).eq("id", editId);
+          if (error) { if (typeof showToast === "function") showToast("Error: " + error.message); return; }
+        }
+        const idx = propertiesList.findIndex(x => String(x.id) === String(editId));
+        if (idx !== -1) propertiesList[idx] = { ...propertiesList[idx], ...payload };
+      } else {
+        if (useSb) {
+          const insertObj = { ...payload, created_by: (typeof state !== "undefined" && state.user?.id) ? state.user.id : null };
+          const { data, error } = await supabaseClient.from("properties").insert(insertObj).select().single();
+          if (error) { if (typeof showToast === "function") showToast("Error: " + error.message); return; }
+          propertiesList.unshift(data);
+        } else {
+          propertiesList.unshift({ id: "prop_" + Date.now(), ...payload, created_at: new Date().toISOString() });
+        }
+      }
+      saveLocalProps();
+      closePropModal();
+      renderProperties();
+      if (typeof showToast === "function") showToast("تم حفظ الوحدة بنجاح.");
+    });
+
+    // Bulk Excel/CSV Import
+    document.getElementById("propExcelInput")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || typeof XLSX === "undefined") return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        if (!rows.length) { if (typeof showToast === "function") showToast("الملف فارغ."); return; }
+
+        const mapped = rows.map((r, i) => ({
+          unit_code: String(r.unit_code || r["كود الوحدة"] || r["الكود"] || ("KV-" + (200 + propertiesList.length + i))),
+          title: String(r.title || r["عنوان الوحدة"] || r["العنوان"] || r["الوحدة"] || "وحدة عقارية"),
+          purpose: String(r.purpose || r["الغرض"] || "sale").includes("إيجار") || String(r.purpose || "").toLowerCase() === "rent" ? "rent" : "sale",
+          property_type: String(r.property_type || r["النوع"] || "apartment").toLowerCase().includes("villa") || String(r["النوع"] || "").includes("فيلا") ? "villa" : "apartment",
+          city: String(r.city || r["المدينة"] || ""),
+          district: String(r.district || r["الحي"] || r["المنطقة"] || ""),
+          compound: String(r.compound || r["الكمبوند"] || r["المشروع"] || ""),
+          price: Number(String(r.price || r["السعر"] || 0).replace(/[^\d.]/g, "")) || 0,
+          currency: String(r.currency || r["العملة"] || "EGP"),
+          area_sqm: Number(String(r.area_sqm || r["المساحة"] || 0).replace(/[^\d.]/g, "")) || 0,
+          bedrooms: Number(r.bedrooms || r["الغرف"] || 0) || 0,
+          bathrooms: Number(r.bathrooms || r["الحمامات"] || 0) || 0,
+          finishing: "fully_finished",
+          payment_plan: String(r.payment_plan || r["السداد"] || ""),
+          status: "available",
+          notes: String(r.notes || r["ملاحظات"] || "")
+        }));
+
+        const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
+        if (useSb) {
+          const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
+          const { data, error } = await supabaseClient.from("properties").insert(mapped.map(x => ({ ...x, created_by: uid }))).select();
+          if (error) { if (typeof showToast === "function") showToast("Import error: " + error.message); return; }
+          propertiesList = [...(data || []), ...propertiesList];
+        } else {
+          const localRows = mapped.map((x, i) => ({ id: "prop_imp_" + Date.now() + "_" + i, ...x }));
+          propertiesList = [...localRows, ...propertiesList];
+        }
+        saveLocalProps();
+        renderProperties();
+        if (typeof showToast === "function") showToast(`تم استيراد ${mapped.length} وحدة بنجاح!`);
+      } catch (err) {
+        if (typeof showToast === "function") showToast("تعذر قراءة الملف: " + err.message);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    // Safe CSV Export (OWASP Formula-Injection Protected)
+    document.getElementById("btnExportPropsCsv")?.addEventListener("click", () => {
+      if (!propertiesList.length) { if (typeof showToast === "function") showToast("لا توجد وحدات للتصدير."); return; }
+      const headers = ["كود الوحدة", "العنوان", "الغرض", "النوع", "المدينة", "الحي", "الكمبوند", "السعر", "العملة", "المساحة م2", "الغرف", "الحالة", "السداد"];
+      const lines = [headers.map(safeCsv).join(",")];
+      propertiesList.forEach(p => {
+        lines.push([p.unit_code, p.title, p.purpose, p.property_type, p.city, p.district, p.compound, p.price, p.currency, p.area_sqm, p.bedrooms, p.status, p.payment_plan].map(safeCsv).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Keyvano_Properties_Inventory.csv";
+      a.click();
+    });
+
+    // Load Sample Properties (Egypt + KSA Showcase)
+    document.getElementById("btnLoadSampleProps")?.addEventListener("click", async () => {
+      const samples = [
+        { unit_code: "KV-101", title: "شقة 165م بحري — تشطيب الترا سوبر لوكس", purpose: "sale", property_type: "apartment", city: "القاهرة الجديدة", district: "التجمع الخامس", compound: "ماونتن فيو آي سيتي", price: 6800000, currency: "EGP", area_sqm: 165, bedrooms: 3, bathrooms: 3, finishing: "fully_finished", payment_plan: "مقدم 10% وتقسيط 8 سنوات", status: "available", notes: "فيو جاردن مفتوح — استلام قريب" },
+        { unit_code: "KV-102", title: "فيلا مستقلة 320م بحديقة خاصة", purpose: "sale", property_type: "villa", city: "الرياض", district: "حي النرجس", compound: "روشن سدرة", price: 2450000, currency: "SAR", area_sqm: 320, bedrooms: 5, bathrooms: 5, finishing: "fully_finished", payment_plan: "كاش أو تمويل عقاري", status: "available", notes: "قريبة من الخدمات والمدارس" },
+        { unit_code: "KV-103", title: "مكتب إداري 110م مفروش ومجهز بالكامل", purpose: "rent", property_type: "office", city: "الرياض", district: "حي العزيزية", compound: "طريق النصر التجاري", price: 75000, currency: "SAR", area_sqm: 110, bedrooms: 3, bathrooms: 2, finishing: "furnished", payment_plan: "دفعتين سنوياً (عقد إيجار موثق)", status: "reserved", notes: "واجهة رئيسية ومواقف خاصة" }
+      ];
+      const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
+      if (useSb) {
+        const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
+        const { data, error } = await supabaseClient.from("properties").insert(samples.map(x => ({ ...x, created_by: uid }))).select();
+        if (error) { if (typeof showToast === "function") showToast("Error: " + error.message); return; }
+        propertiesList = [...(data || []), ...propertiesList];
+      } else {
+        propertiesList = [...samples.map((x, i) => ({ id: "prop_demo_" + Date.now() + "_" + i, ...x })), ...propertiesList];
+      }
+      saveLocalProps();
+      renderProperties();
+      if (typeof showToast === "function") showToast("تم تحميل 3 وحدات تجريبية بنجاح!");
+    });
+
+    // Hook into nav button click so opening Properties tab always syncs fresh data
+    document.getElementById("navPropertiesBtn")?.addEventListener("click", () => {
+      if (typeof switchView === "function") switchView("properties");
+      loadProperties();
+    });
+
+    // Initial load after auth/app bootstrap
+    setTimeout(loadProperties, 1200);
+  })();
+  </script>
 
 </body>
 </html>
