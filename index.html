@@ -3716,22 +3716,20 @@
       <button type="submit" id="keyvanoAiSendBtn" style="padding:9px 15px;border-radius:12px;background:#0f2444;color:#f5d380;border:1px solid #d4a853;font-weight:800;font-size:12px;cursor:pointer;">إرسال</button>
 
       <!-- WhatsApp-style Voice Recording Bar (Hidden until Mic clicked) -->
-      <div id="keyvanoAiRecBar" class="hidden" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #22c55e;border-radius:14px;padding:7px 10px;">
-        <button type="button" id="kaiRecCancelBtn" title="إلغاء" style="background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid #ef4444;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:12px;cursor:pointer;flex-shrink:0;">✕</button>
-        <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0;overflow:hidden;">
+      <div id="keyvanoAiRecBar" class="hidden" style="width:100%;max-width:100%;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#0f172a;border:1px solid #22c55e;border-radius:14px;padding:7px 9px;box-sizing:border-box;">
+        <button type="button" id="kaiRecCancelBtn" title="إلغاء" style="background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid #ef4444;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:11px;cursor:pointer;flex-shrink:0;">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden;">
           <span class="kai-rec-dot"></span>
-          <span id="kaiRecTimer" style="font-family:monospace;font-size:12px;font-weight:800;color:#f8fafc;flex-shrink:0;">0:00</span>
-          <div style="display:flex;align-items:center;gap:2.5px;height:20px;flex-shrink:0;">
+          <span id="kaiRecTimer" style="font-family:monospace;font-size:11.5px;font-weight:800;color:#f8fafc;flex-shrink:0;">0:00</span>
+          <div style="display:flex;align-items:center;gap:2px;height:18px;flex-shrink:0;">
             <span class="kai-bar" style="animation-delay:0s;"></span>
             <span class="kai-bar" style="animation-delay:0.15s;"></span>
             <span class="kai-bar" style="animation-delay:0.3s;"></span>
-            <span class="kai-bar" style="animation-delay:0.1s;"></span>
-            <span class="kai-bar" style="animation-delay:0.25s;"></span>
           </div>
-          <span id="kaiRecPreview" style="font-size:11.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">جاري الاستماع...</span>
+          <span id="kaiRecPreview" style="flex:1;min-width:0;font-size:11.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;">جاري الاستماع...</span>
         </div>
-        <button type="button" id="kaiRecEditBtn" title="تعديل النص قبل الإرسال" style="padding:6px 9px;border-radius:999px;background:rgba(255,255,255,0.12);color:#f5d380;border:1px solid rgba(212,168,83,0.4);font-weight:800;font-size:11px;cursor:pointer;flex-shrink:0;">✏️</button>
-        <button type="button" id="kaiRecSendBtn" style="padding:6px 13px;border-radius:999px;background:#16a34a;color:#ffffff;border:none;font-weight:800;font-size:12px;cursor:pointer;flex-shrink:0;">إرسال ➤</button>
+        <button type="button" id="kaiRecEditBtn" title="تعديل النص قبل الإرسال" style="padding:5px 8px;border-radius:999px;background:rgba(255,255,255,0.12);color:#f5d380;border:1px solid rgba(212,168,83,0.4);font-weight:800;font-size:11px;cursor:pointer;flex-shrink:0;">✏️</button>
+        <button type="button" id="kaiRecSendBtn" style="padding:6px 11px;border-radius:999px;background:#16a34a;color:#ffffff;border:none;font-weight:800;font-size:11.5px;cursor:pointer;flex-shrink:0;">إرسال ➤</button>
       </div>
     </form>
   </div>
@@ -6054,7 +6052,7 @@
         ];
         dict.forEach(([rx, rep]) => { s = s.replace(rx, rep); });
         // 4. Collapse spaces inside spoken phone numbers (e.g. "010 1601 1346" -> "01016011346")
-        s = s.replace(/((?:\+?20|\+?966|0)?(?:1[0125]|5)[\d\s\-]{7,14}\d)/g, m => m.replace(/[\s\-]+/g, ""));
+        s = s.replace(/(\d)\s+(?=\d)/g, "$1");
         return s.replace(/\s+/g, " ").trim();
       }
 
