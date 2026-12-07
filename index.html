@@ -5933,7 +5933,7 @@
           return;
         }
         rec = new SpeechRec();
-        rec.lang = (localStorage.getItem("keyvano_lang") === "en") ? "en-US" : "ar-EG";
+        rec.lang = "ar-EG";
         rec.interimResults = false;
         rec.maxAlternatives = 1;
 
@@ -6078,7 +6078,7 @@
         }
         showRecordingMode();
         rec = new SpeechRec();
-        rec.lang = (localStorage.getItem("keyvano_lang") === "en") ? "en-US" : "ar-EG";
+        rec.lang = "ar-EG";
         rec.continuous = true;
         rec.interimResults = true;
         rec.maxAlternatives = 3;
