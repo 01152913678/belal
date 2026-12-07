@@ -25,6 +25,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js" referrerpolicy="no-referrer"></script>
+  <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js" referrerpolicy="no-referrer"><\/script>');}</script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" referrerpolicy="no-referrer"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -1684,6 +1685,37 @@
           await checkAndPromptMfaIfRequired(data.user);
         }
       } else {
+        // Retry live Supabase connection if default credentials exist (in case SDK loaded after initial boot)
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY && !(email.toLowerCase() === "belal" && pass === "123456")) {
+          if (!window.supabase) {
+            await new Promise((resolve) => {
+              const s = document.createElement("script");
+              s.src = "https://unpkg.com/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js";
+              s.onload = resolve;
+              s.onerror = resolve;
+              setTimeout(resolve, 4000);
+              document.head.appendChild(s);
+            });
+          }
+          if (window.supabase) {
+            initSupabase();
+          }
+          if (isSupabaseMode && supabaseClient) {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+            if (error) {
+              errEl.textContent = error.message;
+              errEl.classList.remove("hidden");
+              return;
+            }
+            _failedLogins = 0;
+            await checkAndPromptMfaIfRequired(data.user);
+            return;
+          } else {
+            errEl.textContent = "تعذر الاتصال بالسيرفر حالياً — تأكد من الإنترنت أو افتح الرابط في متصفح Chrome / Safari مباشرة.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+        }
         // Local Demo Mode
         if (email.toLowerCase() === "belal" && pass === "123456") {
           state.user = { id: "emp_belal", name: "Belal Mohamed", email: "belal@company.com", role: "admin" };
