@@ -3791,8 +3791,54 @@
             : `Suggested WhatsApp for ${c.name}:\n\nHello ${c.name}, following up regarding your interest in a ${c.property_type || "property"} in ${c.area || "your preferred area"} (budget: ${c.budget || "flexible"}). We have great matching units available—would a quick 3-minute call work today?`;
         }
 
+        const hasArText = /[\u0600-\u06FF]/.test(q);
+        const replyAr = ar || hasArText;
+
+        // System How-To & Product Guide Intents
+        if (/قسط|اقساط|أقساط|تمويل|مقدم|حاسب|installment|mortgage|calculat|down payment/.test(low)) {
+          return replyAr
+            ? `لحساب الأقساط وإرسال خطة السداد للعميل:\n1. افتح تبويب **الحاسبة (Calculator)** من الشريط العلوي.\n2. اختر وحدة من المخزون (ليتم سحب سعرها تلقائياً) أو اكتب السعر يدوياً.\n3. حدد نسبة المقدم %، عدد السنوات، ودورية القسط (شهري / ربع سنوي / نصف سنوي / سنوي).\n4. اختر العميل واضغط **إرسال خطة السداد على واتساب** لإرسالها فوراً.`
+            : `To calculate installments:\n1. Open the **Calculator** tab from the top bar.\n2. Pick a unit from inventory (auto-fills price) or enter a custom price.\n3. Set Down Payment %, Years, and Frequency (Monthly/Quarterly/Semi-Annual/Annual).\n4. Select a client and click **Send on WhatsApp**.`;
+        }
+
+        if (/صفق|بايب|كانبان|مراحل|pipeline|kanban|stage|deal/.test(low)) {
+          return replyAr
+            ? `لإدارة مراحل الصفقات (**Pipeline**):\n1. افتح تبويب **الصفقات (Pipeline)** لمتابعة الـ 5 مراحل: عميل جديد ← تم التواصل ← معاينة ← تفاوض ← تم الإغلاق.\n2. اسحب كارت العميل بالماوس أو استخدم الأسهم (◀ ▶) لنقله للمرحلة التالية.\n3. يظهر تلقائياً إجمالي قيمة الصفقات في كل مرحلة وفي الـ Pipeline بالكامل.`
+            : `To manage deals in **Pipeline**:\n1. Open the **Pipeline** tab (5 stages: New Lead → Contacted → Viewing → Negotiation → Closed Won).\n2. Drag & drop cards or click the arrow buttons to move leads between stages.\n3. Total estimated deal value updates automatically per column.`;
+        }
+
+        if (/معاين|موعد|حجز|تقويم|viewing|appointment|calendar|visit/.test(low)) {
+          return replyAr
+            ? `لحجز ومتابعة المعاينات (**Viewings**):\n1. افتح تبويب **المعاينات (Viewings)** من الشريط العلوي.\n2. اختر العميل، الوحدة العقارية، التاريخ والوقت، ومكان التجمع واضغط **تأكيد وحفظ المعاينة**.\n3. اضغط **📲 تأكيد واتساب** لإرسال رسالة تأكيد جاهزة للعميل، أو **تمت ✓** بعد انتهاء المعاينة.`
+            : `To schedule property viewings:\n1. Open the **Viewings** tab.\n2. Select the Customer, Property, Date/Time, and Meeting Point, then save.\n3. Click **WhatsApp Confirm** to notify the client in 1 click.`;
+        }
+
+        if (/وحد|شقه|شقة|فيلا|عقار|مطابق|مخزون|propert|unit|match|inventory/.test(low)) {
+          return replyAr
+            ? `لإدارة الوحدات والمطابقة الذكية (**Properties**):\n1. افتح تبويب **الوحدات (Properties)** لاستعراض الوحدات المتاحة والبحث بالحي أو النوع.\n2. اضغط **🎯 مطابقين** على أي وحدة ليرشحلك النظام العملاء المطابقين حسب المنطقة والميزانية (70%–135%).\n3. اضغط **📲 عرض واتساب** لإرسال تفاصيل الوحدة للعميل مباشرة. (إضافة/تعديل/تغيير حالة الوحدة متاح للأدمن فقط).`
+            : `For **Properties & Smart Matching**:\n1. Open the **Properties** tab to browse available units.\n2. Click **Matched** on any property to see clients matching its location and budget (70%–135%).\n3. Click **WhatsApp Pitch** to send unit details in 1 click (only Admins can edit/mark Sold).`;
+        }
+
+        if (/ايجار|إيجار|عقد|تاجير|تأجير|مستاجر|rental|ejar|lease|contract/.test(low)) {
+          return replyAr
+            ? `لإدارة التأجير وعقود إيجار (**Rentals**):\n1. يتفعّل التبويب من لوحة الأدمن داخل **Profile ← وحدة التأجير**.\n2. سجّل العقد ورقم منصة إيجار ودورة السداد (شهري/ربع/نصف/سنوي).\n3. يعرض النظام تنبيهات التجديد قبل 30 يوماً، مع زر **تذكير واتساب** جاهز للمستأجر.`
+            : `For **Rentals & Lease Contracts**:\n1. Admin enables the module in **Profile**.\n2. Add contracts with Ejar numbers and payment cycles.\n3. Get automatic 30-day renewal alerts and 1-click WhatsApp tenant reminders.`;
+        }
+
+        if (/اكسل|إكسل|شيت|استيراد|توزيع|excel|csv|import|round/.test(low)) {
+          return replyAr
+            ? `لاستيراد شيت الإكسل وتوزيعه تلقائياً:\n1. من لوحة الأدمن، ارفع ملف **.xlsx** أو **.csv**.\n2. طابق عمود الاسم ورقم الهاتف واضغط استيراد.\n3. يقوم النظام بمنع الأرقام المكررة وتوزيع العملاء بالتساوي (**Round-Robin**) على فريق السيلز.`
+            : `To bulk-import leads:\n1. Upload an **.xlsx** or **.csv** file from the Admin import panel.\n2. Map Name and Phone columns and start import.\n3. Duplicates are blocked and leads are distributed fairly via **Round-Robin**.`;
+        }
+
+        if (/حذف|سله|سلة|استرجاع|امان|أمان|قفل|توثيق|delete|recycle|security|2fa|lockdown|audit/.test(low)) {
+          return replyAr
+            ? `بخصوص الأمان وسلة المحذوفات وحذف الموظفين:\n• **سلة المحذوفات (Recycle Bin):** أي عميل يُحذف يُنقل للأرشيف ويمكن للأدمن استرجاعه بضغطة زر **Restore**.\n• **حذف موظف سيلز:** من جدول الفريق في لوحة الأدمن، عند حذف موظف يتم نقل كل عملاءه تلقائياً لحساب الأدمن بدون فقدان أي عميل.\n• **الحماية:** عزل بيانات لكل موظف وشركة (**RLS**)، مصادقة ثنائية **2FA**، وسجل مراقبة أمني غير قابل للتعديل.`
+            : `Security & Data Protection:\n• **Recycle Bin:** Deleted leads are soft-deleted and restorable by Admins.\n• **Remove Employee:** Deleting a Sales rep automatically transfers all their leads to the Admin.\n• **Protection:** Strict Postgres **RLS** isolation, **2FA**, and immutable Security Audit Logs.`;
+        }
+
         if (low.includes("متأخر") || low.includes("overdue") || low.includes("متابع")) {
-          return ar
+          return replyAr
             ? `إجمالي المتابعات المسجلة: ${followups.length}\nالمتابعات المتأخرة حالياً: ${overdue.length}\nعملاء "أرقام اليوم": ${todayCount} من أصل ${customers.length} عميل.`
             : `Total follow-ups: ${followups.length}\nOverdue follow-ups: ${overdue.length}\nToday's Numbers: ${todayCount} out of ${customers.length} visible leads.`;
         }
@@ -3801,7 +3847,7 @@
         customers.forEach(c => { const s = c.lead_source || "Other"; bySrc[s] = (bySrc[s] || 0) + 1; });
         const srcLines = Object.entries(bySrc).map(([k, v]) => `• ${k}: ${v}`).join("\n") || (ar ? "• لا توجد بيانات بعد" : "• No data yet");
 
-        return ar
+        return (ar || hasArText)
           ? `ملخص سريع من بياناتك الحالية:\n• إجمالي العملاء الظاهرين لك: ${customers.length}\n• أرقام اليوم: ${todayCount}\n• المتابعات المتأخرة: ${overdue.length}\n\nالتوزيع حسب المصدر:\n${srcLines}`
           : `Live CRM Snapshot:\n• Visible Customers: ${customers.length}\n• Today's Numbers: ${todayCount}\n• Overdue Follow-ups: ${overdue.length}\n\nBy Source:\n${srcLines}`;
       }
