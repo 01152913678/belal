@@ -5943,7 +5943,7 @@
                        typeof supabaseClient !== "undefined" && supabaseClient);
         const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
         const payload = {
-          name: p.name, phone: p.phone, budget: p.budget,
+          name: p.name, phone: p.phone, area: p.area || "", budget: p.budget || "",
           lead_source: "Keyvano AI", is_today: true, assigned_to: uid
         };
         if (useSb) {
@@ -5955,7 +5955,7 @@
           if (typeof saveDemoData === "function") saveDemoData();
         }
         if (typeof renderAll === "function") renderAll();
-        return `✅ تم التنفيذ! أضفت العميل ${p.name} (${p.phone})${p.budget ? " — الميزانية: " + p.budget : ""}.`;
+        return `✅ تم التنفيذ! أضفت العميل ${p.name} (${p.phone})${p.area ? " — المكان: " + p.area : ""}${p.budget ? " — الميزانية: " + p.budget : ""}.`;
       }
 
       async function execViewing(p) {
@@ -6009,16 +6009,24 @@
             rest = rest.replace(bm[2] ? bm[0] : bm[1], " ");
           }
 
+          // Extract Area if user says "من <area>" or "في المكان <area>" or "في <area>"
+          let area = "";
+          const areaMatch = rest.match(/(?:في\s+المكان|في\s+منطقة|منطقة|مكان|من|في)\s+([^\d]+?)(?=\s+(?:ميزانيته|بميزانية|ميزانيه|الميزانية|رقمه|رقمو|الرقم|رقم|تليفونه|جواله|budget|phone)|$)/i);
+          if (areaMatch && areaMatch[1]) {
+            area = areaMatch[1].replace(/[:：\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+            rest = rest.replace(areaMatch[0], " ");
+          }
+
           let name = rest
-            .replace(/^(?:ضيف|اضف|أضف|سجل|سجّل)(?:لي|ليا)?\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/i, " ")
+            .replace(/^(?:ضيف|اضف|أضف|سجل|سجّل)(?:لي|ليا)?\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:الاسم|اسمه|اسمو|باسم)?/i, " ")
             .replace(/^(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/i, " ")
-            .replace(/(?:ميزانيته|بميزانية|ميزانيه|budget).*$/i, " ")
-            .replace(/(?:رقمه|رقمو|تليفونه|جواله|phone|رقم)\s*[:：]?/gi, " ")
+            .replace(/(?:الميزانية|ميزانيته|بميزانية|ميزانيه|بتاعته|budget).*$/i, " ")
+            .replace(/(?:ودا|وده)?\s*(?:الرقم|رقمه|رقمو|تليفونه|جواله|phone|رقم)\s*[:：]?/gi, " ")
             .replace(/[:：\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
           if (!name) name = "عميل جديد";
 
-          return askConfirm("add", { name, phone: ph.phone, budget },
-            `سأضيف العميل:\n• الاسم: ${name}\n• الموبايل: ${ph.phone}${budget ? "\n• الميزانية: " + budget : ""}`);
+          return askConfirm("add", { name, phone: ph.phone, area, budget },
+            `سأضيف العميل:\n• الاسم: ${name}\n• الموبايل: ${ph.phone}${area ? "\n• المكان: " + area : ""}${budget ? "\n• الميزانية: " + budget : ""}`);
         }
 
         if (/^(?:انقل|حرك|حول|ودي|move)\s/.test(nq) &&
