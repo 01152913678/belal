@@ -6097,7 +6097,11 @@
             else interim += best;
           }
           finalTranscript = normalizeRealEstateSpeech(built + interim);
-          if (finalTranscript) previewEl.textContent = finalTranscript;
+          if (finalTranscript) {
+            previewEl.textContent = finalTranscript.length > 36
+              ? "… " + finalTranscript.slice(-34).trim()
+              : finalTranscript;
+          }
         };
         rec.onerror = () => {
           if (!finalTranscript) previewEl.textContent = "تأكد من إذن الميكروفون ثم تحدث...";
