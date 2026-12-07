@@ -5780,22 +5780,39 @@
           return "لتنفيذ إضافة العميل تلقائياً، اكتب رقم الجوال مع الاسم — مثال:\n«ضيف عميل اسمه أحمد علي 01012345678 التجمع الخامس»";
         }
         const phone = phoneMatch[0].trim();
-        let namePart = q.slice(0, phoneMatch.index)
-          .replace(/(?:ضيف|اضف|أضف|سجل|سجّل|لي|ليا)\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/gi, "")
-          .replace(/(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/gi, "")
+        const withoutPhone = (q.slice(0, phoneMatch.index) + " " + q.slice(phoneMatch.index + phone.length)).trim();
+
+        // Extract optional budget (e.g. "5 مليون" or "2500000" or "500 الف")
+        let budgetStr = "";
+        const budMatch = withoutPhone.match(/(\d+(?:[.,]\d+)?)\s*(مليون|الف|ألف|million|k|egp|sar|جنيه|ريال)?/i);
+        if (budMatch && (budMatch[2] || budMatch[1].length >= 5)) {
+          let num = Number(budMatch[1].replace(/,/g, ""));
+          const unit = (budMatch[2] || "").toLowerCase();
+          if (unit.includes("مليون") || unit === "million") num = num * 1000000;
+          else if (unit.includes("الف") || unit.includes("ألف") || unit === "k") num = num * 1000;
+          budgetStr = num.toLocaleString("en-US");
+        }
+
+        // Clean customer name cleanly
+        let namePart = withoutPhone
+          .replace(/(?:ضيف|اضف|أضف|سجل|سجّل|لي|ليا)\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/gi, " ")
+          .replace(/(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/gi, " ")
+          .replace(/(?:ميزانيته|بميزانية|ميزانيه|سعر|budget).*$/gi, " ")
+          .replace(/(?:ودا|وده|دا|هذا|هو)?\s*(?:رقمه|رقمو|رقم|تليفونه|جواله|phone)[:：]?/gi, " ")
+          .replace(/[:：\-]+/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
         if (!namePart) namePart = "عميل جديد";
-        const restNotes = q.slice(phoneMatch.index + phone.length).trim();
 
         const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
         const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
         const payload = {
           name: namePart,
           phone: phone,
+          budget: budgetStr || "",
           lead_source: "Keyvano AI",
           is_today: true,
-          assigned_to: uid,
-          notes: restNotes || "تمت الإضافة عبر Keyvano AI Copilot"
+          assigned_to: uid
         };
 
         if (useSb) {
@@ -5809,7 +5826,7 @@
           if (typeof saveDemoData === "function") saveDemoData();
         }
         if (typeof renderAll === "function") renderAll();
-        return `✅ تم التنفيذ! أضفت العميل **${namePart}** (${phone}) إلى قائمة أرقام اليوم بنجاح${restNotes ? " — ملاحظة: " + restNotes : ""}.`;
+        return `✅ تم التنفيذ! أضفت العميل ${namePart} (${phone})${budgetStr ? " — الميزانية: " + budgetStr : ""} إلى قائمة أرقام اليوم بنجاح.`;
       }
 
       // B) Move Pipeline Stage Action: e.g. "انقل أحمد علي لمرحلة التفاوض"
