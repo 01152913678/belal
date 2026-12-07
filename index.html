@@ -811,7 +811,10 @@
                 </select>
               </div>
               <div>
-                <label for="fbNotes" class="block text-xs font-bold text-slate-700 mb-1">Call Notes (Optional)</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="fbNotes" class="block text-xs font-bold text-slate-700">Call Notes (Optional)</label>
+                  <button type="button" id="fbVoiceBtn" class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-amber-300 text-[11px] font-bold hover:bg-slate-800 transition">🎤 إملاء بالصوت</button>
+                </div>
                 <textarea id="fbNotes" rows="3" placeholder="e.g. Wants 3-bedroom unit in New Damietta..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
               </div>
               <div id="fbError" class="hidden text-xs font-semibold text-rose-600"></div>
@@ -3701,8 +3704,9 @@
 
     <div id="keyvanoAiMessages" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;"></div>
 
-    <form id="keyvanoAiInputWrap" style="padding:10px;display:flex;gap:8px;">
-      <input id="keyvanoAiInput" type="text" autocomplete="off" placeholder="اسأل Keyvano AI عن عملائك..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:12.5px;outline:none;">
+    <form id="keyvanoAiInputWrap" style="padding:10px;display:flex;gap:6px;align-items:center;">
+      <input id="keyvanoAiInput" type="text" autocomplete="off" placeholder="اسأل Keyvano AI أو قل أمر..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:12.5px;outline:none;">
+      <button type="button" id="keyvanoAiMicBtn" title="تسجيل صوتي (Voice-to-CRM)" style="padding:9px 11px;border-radius:12px;background:#1e293b;color:#f5d380;border:1px solid #d4a853;font-weight:800;font-size:13px;cursor:pointer;">🎤</button>
       <button type="submit" id="keyvanoAiSendBtn" style="padding:9px 15px;border-radius:12px;background:#0f2444;color:#f5d380;border:1px solid #d4a853;font-weight:800;font-size:12px;cursor:pointer;">إرسال</button>
     </form>
   </div>
@@ -3857,7 +3861,18 @@
         if (!clean) return;
         appendMsg("user", clean);
         input.value = "";
-        const loadingDiv = appendMsg("assistant", isArUI() ? "جاري التحليل..." : "Thinking...");
+        const loadingDiv = appendMsg("assistant", isArUI() ? "جاري التنفيذ..." : "Thinking...");
+
+        if (typeof window.tryExecuteAiAction === "function") {
+          try {
+            const actionReply = await window.tryExecuteAiAction(clean);
+            if (actionReply) {
+              loadingDiv.textContent = actionReply;
+              aiHistory.push({ role: "user", text: clean }, { role: "assistant", text: actionReply });
+              return;
+            }
+          } catch (e) {}
+        }
 
         try {
           if (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient) {
@@ -5102,6 +5117,9 @@
                   📲 عرض واتساب
                 </button>
               </div>
+              <button type="button" onclick="window.copyPropPortalLink('${safeEsc(p.id)}')" class="w-full px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-[11px] font-bold transition">
+                🔗 صفحة عرض للعميل (رابط مباشر)
+              </button>
               ${isAdmin ? `
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <select onchange="window.quickPropStatus('${safeEsc(p.id)}', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold">
@@ -5730,6 +5748,294 @@
     });
 
     setTimeout(() => { computeCalc(); }, 1000);
+  })();
+  </script>
+
+
+  <!-- =========================================================================
+       KEYVANO AI COPILOT ACTIONS + VOICE-TO-CRM + CLIENT UNIT PORTAL
+       ========================================================================= -->
+  <script>
+  (function() {
+    const PROP_LS_KEY = "keyvano_properties_inventory_v1";
+    const VIEWINGS_LS_KEY = "keyvano_property_viewings_v1";
+
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. AI COPILOT ACTION ENGINE (Add Lead, Move Pipeline, Book Viewing)
+    // -------------------------------------------------------------------------
+    window.tryExecuteAiAction = async function(rawText) {
+      const q = String(rawText || "").trim();
+      const low = q.toLowerCase();
+
+      // A) Add Customer Action: e.g. "ضيف عميل اسمه أحمد علي 01012345678 التجمع 5 مليون"
+      if (/(?:ضيف|اضف|أضف|سجل|سجّل).*(?:عميل|رقم)|(?:add|create)\s+(?:lead|customer)/i.test(q)) {
+        const phoneMatch = q.match(/(?:\+?966|\+?20|00966|0020)?0?(?:1[0125]\d{8}|5\d{8}|\d{9,13})/);
+        if (!phoneMatch) {
+          return "لتنفيذ إضافة العميل تلقائياً، اكتب رقم الجوال مع الاسم — مثال:\n«ضيف عميل اسمه أحمد علي 01012345678 التجمع الخامس»";
+        }
+        const phone = phoneMatch[0].trim();
+        let namePart = q.slice(0, phoneMatch.index)
+          .replace(/(?:ضيف|اضف|أضف|سجل|سجّل|لي|ليا)\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/gi, "")
+          .replace(/(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/gi, "")
+          .trim();
+        if (!namePart) namePart = "عميل جديد";
+        const restNotes = q.slice(phoneMatch.index + phone.length).trim();
+
+        const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
+        const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
+        const payload = {
+          name: namePart,
+          phone: phone,
+          lead_source: "Keyvano AI",
+          is_today: true,
+          assigned_to: uid,
+          notes: restNotes || "تمت الإضافة عبر Keyvano AI Copilot"
+        };
+
+        if (useSb) {
+          const { data, error } = await supabaseClient.from("customers").insert(payload).select().single();
+          if (error) return "❌ تعذر إضافة العميل: " + error.message;
+          if (typeof state !== "undefined" && Array.isArray(state.customers)) {
+            state.customers.unshift(data);
+          }
+        } else if (typeof state !== "undefined" && Array.isArray(state.customers)) {
+          state.customers.unshift({ id: "c_ai_" + Date.now(), ...payload, created_at: new Date().toISOString() });
+          if (typeof saveDemoData === "function") saveDemoData();
+        }
+        if (typeof renderAll === "function") renderAll();
+        return `✅ تم التنفيذ! أضفت العميل **${namePart}** (${phone}) إلى قائمة أرقام اليوم بنجاح${restNotes ? " — ملاحظة: " + restNotes : ""}.`;
+      }
+
+      // B) Move Pipeline Stage Action: e.g. "انقل أحمد علي لمرحلة التفاوض"
+      if (/(?:انقل|حرك|حرّك|حوّل|حول|ودّي|ودي|move)\s+/i.test(q) && /(?:مرحلة|مرحل|جديد|تواصل|معاينة|تفاوض|اغلاق|إغلاق|new|contact|viewing|negotiation|won|closed)/i.test(low)) {
+        const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+        const matchedCust = custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase().split(" ")[0]) && c.name.trim().length >= 2)
+          || custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase()));
+        if (!matchedCust) {
+          return "اكتب اسم العميل الموجود في قائمتك مع المرحلة — مثال:\n«انقل أحمد علي لمرحلة التفاوض»";
+        }
+        let targetStage = "contacted", stageLabel = "تم التواصل";
+        if (/جديد|new/.test(low)) { targetStage = "new"; stageLabel = "عميل جديد"; }
+        else if (/معاينة|viewing/.test(low)) { targetStage = "viewing"; stageLabel = "معاينة"; }
+        else if (/تفاوض|negotiation/.test(low)) { targetStage = "negotiation"; stageLabel = "تفاوض"; }
+        else if (/اغلاق|إغلاق|مباع|won|closed/.test(low)) { targetStage = "won"; stageLabel = "تم الإغلاق"; }
+
+        if (typeof window.movePipelineCard === "function") {
+          window.movePipelineCard(matchedCust.id, targetStage);
+          return `✅ تم التنفيذ! نقلت العميل **${matchedCust.name}** إلى مرحلة **${stageLabel}** في لوحة الصفقات.`;
+        }
+      }
+
+      // C) Book Viewing Action: e.g. "احجز معاينة لـ أحمد بكرة الساعة 4"
+      if (/(?:احجز|حدد|سجل|ضبط)\s*معاينة|(?:book|schedule)\s+viewing/i.test(q)) {
+        const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+        const matchedCust = custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase().split(" ")[0]) && c.name.trim().length >= 2);
+        if (!matchedCust) {
+          return "اكتب اسم العميل لحجز المعاينة — مثال:\n«احجز معاينة لـ أحمد بكرة الساعة 4»";
+        }
+        const dt = new Date();
+        if (/بعد بكرة|after tomorrow/.test(low)) dt.setDate(dt.getDate() + 2);
+        else if (/بكرة|غدا|غداً|tomorrow/.test(low)) dt.setDate(dt.getDate() + 1);
+        const hrMatch = q.match(/(?:الساعة|ساعة|at)\s*(\d{1,2})/i);
+        let hr = hrMatch ? Number(hrMatch[1]) : 16;
+        if (hr >= 1 && hr <= 10 && !/صباح|am/i.test(low)) hr += 12;
+        dt.setHours(hr, 0, 0, 0);
+
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(VIEWINGS_LS_KEY) || "[]") || []; } catch (e) {}
+        list.push({
+          id: "vw_ai_" + Date.now(),
+          custId: matchedCust.id,
+          custName: matchedCust.name,
+          custPhone: matchedCust.phone || "",
+          propTitle: "",
+          dt: dt.toISOString().slice(0, 16),
+          location: "تم الحجز عبر Keyvano AI",
+          done: false
+        });
+        try { localStorage.setItem(VIEWINGS_LS_KEY, JSON.stringify(list)); } catch (e) {}
+        return `✅ تم التنفيذ! حجزت معاينة للعميل **${matchedCust.name}** يوم ${dt.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })} في تبويب **المعاينات**.`;
+      }
+
+      return null;
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. VOICE-TO-CRM (Web Speech API for AI Copilot & Call Notes)
+    // -------------------------------------------------------------------------
+    function attachSpeechButton(btnId, targetInputId, autoSubmitFormId) {
+      const btn = document.getElementById(btnId);
+      const target = document.getElementById(targetInputId);
+      if (!btn || !target) return;
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        btn.addEventListener("click", () => {
+          if (typeof showToast === "function") showToast("الإملاء الصوتي مدعوم في متصفح Chrome وEdge.");
+        });
+        return;
+      }
+
+      let rec = null;
+      let listening = false;
+
+      btn.addEventListener("click", () => {
+        if (listening && rec) {
+          try { rec.stop(); } catch (e) {}
+          return;
+        }
+        rec = new SpeechRec();
+        rec.lang = (localStorage.getItem("keyvano_lang") === "en") ? "en-US" : "ar-EG";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        listening = true;
+        const origHtml = btn.innerHTML;
+        btn.innerHTML = "🔴";
+        btn.style.background = "#dc2626";
+        btn.style.color = "#ffffff";
+
+        rec.onresult = (ev) => {
+          const transcript = ev.results?.[0]?.[0]?.transcript || "";
+          if (transcript) {
+            target.value = target.value ? (target.value.trim() + " " + transcript) : transcript;
+            target.focus();
+          }
+        };
+        rec.onerror = () => {
+          if (typeof showToast === "function") showToast("تعذر سماع الصوت — تأكد من إذن الميكروفون.");
+        };
+        rec.onend = () => {
+          listening = false;
+          btn.innerHTML = origHtml;
+          btn.style.background = "";
+          btn.style.color = "";
+          if (autoSubmitFormId && target.value.trim()) {
+            const f = document.getElementById(autoSubmitFormId);
+            if (f) f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        };
+        try { rec.start(); } catch (e) { listening = false; btn.innerHTML = origHtml; }
+      });
+    }
+
+    attachSpeechButton("keyvanoAiMicBtn", "keyvanoAiInput", "keyvanoAiInputWrap");
+    attachSpeechButton("fbVoiceBtn", "fbNotes", null);
+
+    // -------------------------------------------------------------------------
+    // 3. SHAREABLE CLIENT UNIT PORTAL (?unit=...)
+    // -------------------------------------------------------------------------
+    window.copyPropPortalLink = async function(id) {
+      let props = [];
+      try { props = JSON.parse(localStorage.getItem(PROP_LS_KEY) || "[]") || []; } catch (e) {}
+      const p = props.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({
+        unit: p.unit_code || "KV-101",
+        title: p.title || "",
+        purpose: p.purpose || "sale",
+        price: String(p.price || 0),
+        curr: p.currency || "EGP",
+        loc: [p.compound, p.district, p.city].filter(Boolean).join(" — "),
+        area: String(p.area_sqm || ""),
+        beds: String(p.bedrooms || ""),
+        baths: String(p.bathrooms || ""),
+        fin: p.finishing || "fully_finished",
+        plan: p.payment_plan || "",
+        notes: p.notes || ""
+      });
+      const fullUrl = base + "?" + params.toString();
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        if (typeof showToast === "function") showToast("تم نسخ رابط صفحة عرض العميل! جاري فتح معاينة الصفحة...");
+      } catch (e) {}
+      window.open(fullUrl, "_blank", "noopener,noreferrer");
+    };
+
+    // Check if opened as a public Client Property Showcase link (?unit=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has("unit")) {
+      const unitCode = urlParams.get("unit") || "KV-101";
+      const title = urlParams.get("title") || "وحدة عقارية مميزة";
+      const purpose = urlParams.get("purpose") === "rent" ? "للإيجار" : "للبيع";
+      const price = Number(urlParams.get("price") || 0);
+      const curr = urlParams.get("curr") || "EGP";
+      const loc = urlParams.get("loc") || "موقع مميز";
+      const area = urlParams.get("area") || "-";
+      const beds = urlParams.get("beds") || "-";
+      const baths = urlParams.get("baths") || "-";
+      const plan = urlParams.get("plan") || "تواصل معنا لمعرفة خطط السداد المتاحة";
+      const notes = urlParams.get("notes") || "";
+      const down10 = Math.round(price * 0.10).toLocaleString("en-US");
+
+      const portal = document.createElement("div");
+      portal.id = "publicUnitPortal";
+      portal.style.cssText = "position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#061021 0%,#0f2444 60%,#071326 100%);color:#f8fafc;overflow-y:auto;padding:24px 16px;font-family:'Cairo','Inter',sans-serif;direction:rtl;";
+      portal.innerHTML = `
+        <div style="max-width:780px;margin:0 auto;background:rgba(15,23,42,0.88);border:1.5px solid #d4a853;border-radius:24px;padding:28px;box-shadow:0 25px 60px rgba(0,0,0,0.5);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid rgba(212,168,83,0.25);padding-bottom:16px;margin-bottom:20px;">
+            <div>
+              <div style="font-size:12px;font-weight:800;letter-spacing:3px;color:#d4a853;">KEYVANO PROPERTY SHOWCASE</div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">كود الوحدة: <b style="color:#fff;">${esc(unitCode)}</b> • ${esc(purpose)}</div>
+            </div>
+            <span style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;">متاحة للمعاينة ✓</span>
+          </div>
+
+          <h1 style="font-size:24px;font-weight:800;color:#ffffff;line-height:1.4;margin-bottom:8px;">${esc(title)}</h1>
+          <div style="font-size:14px;color:#cbd5e1;margin-bottom:18px;">📍 ${esc(loc)}</div>
+
+          <div style="background:rgba(212,168,83,0.12);border:1px solid rgba(212,168,83,0.4);border-radius:16px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:12px;color:#f5d380;font-weight:700;">السعر المطلوب</div>
+              <div style="font-size:30px;font-weight:800;color:#ffffff;">${price.toLocaleString("en-US")} <span style="font-size:15px;color:#f5d380;">${esc(curr)}</span></div>
+            </div>
+            <div style="text-align:left;">
+              <div style="font-size:11px;color:#94a3b8;">مقدم 10% يبدأ من</div>
+              <div style="font-size:16px;font-weight:800;color:#4ade80;">${down10} ${esc(curr)}</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;text-align:center;">
+            <div style="background:#0b1326;border:1px solid #1e293b;border-radius:12px;padding:12px;"><div style="font-size:18px;font-weight:800;color:#fff;">${esc(area)} م²</div><div style="font-size:11px;color:#94a3b8;">المساحة</div></div>
+            <div style="background:#0b1326;border:1px solid #1e293b;border-radius:12px;padding:12px;"><div style="font-size:18px;font-weight:800;color:#fff;">${esc(beds)}</div><div style="font-size:11px;color:#94a3b8;">غرف النوم</div></div>
+            <div style="background:#0b1326;border:1px solid #1e293b;border-radius:12px;padding:12px;"><div style="font-size:18px;font-weight:800;color:#fff;">${esc(baths)}</div><div style="font-size:11px;color:#94a3b8;">الحمامات</div></div>
+          </div>
+
+          <div style="background:#0b1326;border:1px solid #1e293b;border-radius:14px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:#e2e8f0;line-height:1.7;">
+            <div>💳 <b>خطة السداد:</b> ${esc(plan)}</div>
+            ${notes ? `<div>✨ <b>المميزات:</b> ${esc(notes)}</div>` : ""}
+          </div>
+
+          <form id="publicBookingForm" style="background:#071121;border:1px solid #334155;border-radius:16px;padding:18px;">
+            <div style="font-size:15px;font-weight:800;color:#f5d380;margin-bottom:12px;">📅 احجز معاينة مجانية لهذه الوحدة الآن</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px;">
+              <input id="pubLeadName" type="text" required placeholder="الاسم الكامل *" style="padding:10px 12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:13px;" />
+              <input id="pubLeadPhone" type="tel" required placeholder="رقم الجوال / الواتساب *" style="padding:10px 12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:13px;" />
+              <input id="pubLeadDate" type="date" style="padding:10px 12px;border-radius:10px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:13px;" />
+            </div>
+            <button type="submit" style="width:100%;padding:12px;border-radius:12px;background:#16a34a;color:#fff;border:none;font-size:14px;font-weight:800;cursor:pointer;">📲 تأكيد حجز المعاينة عبر واتساب</button>
+          </form>
+        </div>
+      `;
+      document.body.innerHTML = "";
+      document.body.appendChild(portal);
+
+      document.getElementById("publicBookingForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nm = document.getElementById("pubLeadName").value.trim();
+        const ph = document.getElementById("pubLeadPhone").value.trim();
+        const dt = document.getElementById("pubLeadDate").value || "أقرب وقت مناسب";
+        const msg = encodeURIComponent(`مرحباً، أرغب في حجز معاينة للوحدة (${unitCode} — ${title}).\nالاسم: ${nm}\nالجوال: ${ph}\nالموعد المفضل: ${dt}`);
+        window.open(`https://wa.me/201033841869?text=${msg}`, "_blank", "noopener,noreferrer");
+      });
+    }
   })();
   </script>
 
