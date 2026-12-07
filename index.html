@@ -736,7 +736,8 @@
                   <th class="py-3 px-4 rounded-tl-xl">Name</th>
                   <th class="py-3 px-4">Email</th>
                   <th class="py-3 px-4">Role</th>
-                  <th class="py-3 px-4 text-right rounded-tr-xl">Assigned Leads</th>
+                  <th class="py-3 px-4 text-right">Assigned Leads</th>
+                  <th class="py-3 px-4 text-right rounded-tr-xl">Action</th>
                 </tr>
               </thead>
               <tbody id="teamTableBody" class="divide-y divide-slate-200"></tbody>
@@ -2503,8 +2504,13 @@
 
     function renderTeamTable() {
       const tbody = document.getElementById("teamTableBody");
+      const myId = state.user?.id;
       tbody.innerHTML = state.employees.map(emp => {
         const count = state.customers.filter(c => c.assigned_to === emp.id).length;
+        const isSelf = emp.id === myId;
+        const delBtn = isSelf
+          ? '<span class="text-[11px] text-slate-400 font-semibold">You</span>'
+          : `<button type="button" onclick="window.deleteSalesEmployee('${esc(emp.id)}', '${esc(emp.full_name)}', ${count})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold transition">حذف</button>`;
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 font-bold text-slate-900">${esc(emp.full_name)}</td>
@@ -2513,10 +2519,34 @@
               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${emp.role}</span>
             </td>
             <td class="py-3 px-4 text-right font-extrabold text-slate-800">${count}</td>
+            <td class="py-3 px-4 text-right">${delBtn}</td>
           </tr>
         `;
       }).join("");
     }
+
+    window.deleteSalesEmployee = async function(empId, empName, leadCount) {
+      const msg = leadCount > 0
+        ? `هل أنت متأكد من حذف حساب "${empName}"؟\nسيتم نقل الـ ${leadCount} عميل المسجّلين باسمه إلى حساب الأدمن تلقائياً ولن يضيع أي عميل.`
+        : `هل أنت متأكد من حذف حساب "${empName}" نهائياً؟`;
+      if (!confirm(msg)) return;
+
+      if (isSupabaseMode && supabaseClient) {
+        const { data, error } = await supabaseClient.rpc("admin_delete_employee", { p_employee_id: empId });
+        if (error) { showToast("Error: " + error.message); return; }
+        await syncFromSupabase();
+        renderAll();
+        showToast(`تم حذف "${empName}" ونقل ${data?.reassigned_leads ?? leadCount} عميل للأدمن.`);
+        return;
+      }
+
+      // Demo mode fallback
+      state.customers = state.customers.map(c => c.assigned_to === empId ? { ...c, assigned_to: state.user.id } : c);
+      state.employees = state.employees.filter(e => e.id !== empId);
+      saveDemoData();
+      renderAll();
+      showToast(`تم حذف "${empName}" ونقل العملاء للأدمن.`);
+    };
 
     document.getElementById("addEmployeeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
