@@ -3894,7 +3894,10 @@
               aiHistory.push({ role: "user", text: clean }, { role: "assistant", text: actionReply });
               return;
             }
-          } catch (e) {}
+          } catch (e) {
+            loadingDiv.textContent = "❌ حصل خطأ أثناء التنفيذ: " + (e && e.message ? e.message : e);
+            return;
+          }
         }
 
         try {
@@ -5463,17 +5466,37 @@
       try { return JSON.parse(localStorage.getItem(PROP_LS_KEY) || "[]") || []; } catch (e) { return []; }
     }
 
+    function isSb() {
+      return typeof isSupabaseMode !== "undefined" && isSupabaseMode &&
+             typeof supabaseClient !== "undefined" && supabaseClient;
+    }
+
     function getPipeMap() {
       try { return JSON.parse(localStorage.getItem(PIPE_LS_KEY) || "{}") || {}; } catch (e) { return {}; }
     }
 
-    function setPipeStage(custId, stageId) {
+    async function setPipeStage(custId, stageId) {
+      if (isSb()) {
+        const { error } = await supabaseClient
+          .from("customers")
+          .update({ pipeline_stage: stageId })
+          .eq("id", custId);
+        if (error) {
+          if (typeof showToast === "function") showToast("تعذر حفظ المرحلة: " + error.message);
+          return false;
+        }
+        const c = (state.customers || []).find(x => String(x.id) === String(custId));
+        if (c) c.pipeline_stage = stageId;
+        return true;
+      }
       const m = getPipeMap();
       m[custId] = stageId;
       try { localStorage.setItem(PIPE_LS_KEY, JSON.stringify(m)); } catch (e) {}
+      return true;
     }
 
     function inferStage(c, pipeMap) {
+      if (c.pipeline_stage) return c.pipeline_stage;
       if (pipeMap[c.id]) return pipeMap[c.id];
       const st = String(c.status || "").toLowerCase();
       if (st.includes("won") || st.includes("closed")) return "won";
@@ -5506,21 +5529,24 @@
     syncExtraNavLang();
 
     // --- 2. Sales Pipeline (Kanban) ---
-    window.movePipelineCard = function(custId, dirOrStage) {
+    window.movePipelineCard = async function(custId, dirOrStage) {
       const pipeMap = getPipeMap();
       const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
       const c = custs.find(x => String(x.id) === String(custId));
-      if (!c) return;
+      if (!c) return false;
+
       const cur = inferStage(c, pipeMap);
       let next = dirOrStage;
       if (dirOrStage === -1 || dirOrStage === 1) {
         const idx = STAGES.findIndex(s => s.id === cur);
-        const targetIdx = Math.max(0, Math.min(STAGES.length - 1, idx + dirOrStage));
-        next = STAGES[targetIdx].id;
+        next = STAGES[Math.max(0, Math.min(STAGES.length - 1, idx + dirOrStage))].id;
       }
-      setPipeStage(custId, next);
+
+      const ok = await setPipeStage(custId, next);
+      if (!ok) return false;
       renderPipeline();
       if (typeof showToast === "function") showToast("تم تحديث مرحلة العميل.");
+      return true;
     };
 
     function renderPipeline() {
@@ -5584,13 +5610,59 @@
       });
     }
 
-    // --- 3. Property Viewings Calendar ---
-    function loadViewings() {
-      try { return JSON.parse(localStorage.getItem(VIEWINGS_LS_KEY) || "[]") || []; } catch (e) { return []; }
+    // --- 3. Property Viewings Calendar (Supabase + Demo Fallback) ---
+    let viewingsCache = [];
+
+    function mapVw(r) {
+      return {
+        id: r.id, custId: r.customer_id, custName: r.customer_name,
+        custPhone: r.customer_phone || "", propTitle: r.property_title || "",
+        dt: r.scheduled_at, location: r.location || "", done: !!r.done
+      };
     }
-    function saveViewings(list) {
-      try { localStorage.setItem(VIEWINGS_LS_KEY, JSON.stringify(list)); } catch (e) {}
+    function persistLocalViewings() {
+      try { localStorage.setItem(VIEWINGS_LS_KEY, JSON.stringify(viewingsCache)); } catch (e) {}
     }
+    function loadViewings() { return viewingsCache; }
+
+    async function refreshViewings() {
+      if (isSb()) {
+        const { data, error } = await supabaseClient
+          .from("property_viewings").select("*").order("scheduled_at", { ascending: true });
+        if (!error) viewingsCache = (data || []).map(mapVw);
+      } else {
+        try { viewingsCache = JSON.parse(localStorage.getItem(VIEWINGS_LS_KEY) || "[]") || []; }
+        catch (e) { viewingsCache = []; }
+      }
+      renderViewings();
+    }
+    window.refreshViewings = refreshViewings;
+
+    window.keyvanoAddViewing = async function(v) {
+      if (isSb()) {
+        const { data, error } = await supabaseClient.from("property_viewings").insert({
+          customer_id: v.custId,
+          customer_name: v.custName,
+          customer_phone: v.custPhone || "",
+          property_id: v.propId || null,
+          property_title: v.propTitle || "",
+          scheduled_at: new Date(v.dt).toISOString(),
+          location: v.location || "",
+          source: v.source || "manual"
+        }).select().single();
+        if (error) return { ok: false, error: error.message };
+        viewingsCache.push(mapVw(data));
+      } else {
+        viewingsCache.push({
+          id: "vw_" + Date.now(), custId: v.custId, custName: v.custName,
+          custPhone: v.custPhone || "", propTitle: v.propTitle || "",
+          dt: v.dt, location: v.location || "", done: false
+        });
+        persistLocalViewings();
+      }
+      renderViewings();
+      return { ok: true };
+    };
 
     function populateViewingSelects() {
       const custSel = document.getElementById("vwCustomerSelect");
@@ -5609,15 +5681,31 @@
       }
     }
 
-    window.toggleViewingDone = function(id) {
-      const list = loadViewings();
-      const item = list.find(x => x.id === id);
-      if (item) { item.done = !item.done; saveViewings(list); renderViewings(); }
+    window.toggleViewingDone = async function(id) {
+      const item = viewingsCache.find(x => x.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      if (isSb()) {
+        const { error } = await supabaseClient
+          .from("property_viewings").update({ done: item.done }).eq("id", id);
+        if (error) {
+          item.done = !item.done;
+          if (typeof showToast === "function") showToast("تعذر التحديث: " + error.message);
+        }
+      } else { persistLocalViewings(); }
+      renderViewings();
     };
 
-    window.deleteViewing = function(id) {
-      const list = loadViewings().filter(x => x.id !== id);
-      saveViewings(list);
+    window.deleteViewing = async function(id) {
+      if (isSb()) {
+        const { error } = await supabaseClient.from("property_viewings").delete().eq("id", id);
+        if (error) {
+          if (typeof showToast === "function") showToast("تعذر الحذف: " + error.message);
+          return;
+        }
+      }
+      viewingsCache = viewingsCache.filter(x => x.id !== id);
+      if (!isSb()) persistLocalViewings();
       renderViewings();
     };
 
@@ -5654,30 +5742,25 @@
       }).join("");
     }
 
-    document.getElementById("viewingForm")?.addEventListener("submit", (e) => {
+    document.getElementById("viewingForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const cid = document.getElementById("vwCustomerSelect").value;
       const pid = document.getElementById("vwPropertySelect").value;
-      const dt = document.getElementById("vwDateTime").value;
+      const dt  = document.getElementById("vwDateTime").value;
       const loc = document.getElementById("vwLocation").value.trim();
       const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
       const c = custs.find(x => String(x.id) === String(cid));
       if (!c || !dt) { if (typeof showToast === "function") showToast("اختر العميل والموعد."); return; }
       const p = getPropsCache().find(x => String(x.id) === String(pid));
-      const list = loadViewings();
-      list.push({
-        id: "vw_" + Date.now(),
-        custId: c.id,
-        custName: c.name,
-        custPhone: c.phone || "",
+
+      const res = await window.keyvanoAddViewing({
+        custId: c.id, custName: c.name, custPhone: c.phone || "",
+        propId: p ? p.id : null,
         propTitle: p ? `${p.unit_code} — ${p.title}` : "",
-        dt,
-        location: loc,
-        done: false
+        dt, location: loc, source: "manual"
       });
-      saveViewings(list);
+      if (!res.ok) { if (typeof showToast === "function") showToast("تعذر حجز المعاينة: " + res.error); return; }
       document.getElementById("viewingForm").reset();
-      renderViewings();
       if (typeof showToast === "function") showToast("تم حجز المعاينة بنجاح!");
     });
     document.getElementById("btnNewViewing")?.addEventListener("click", () => {
@@ -5762,7 +5845,7 @@
     });
     document.getElementById("navViewingsBtn")?.addEventListener("click", () => {
       if (typeof switchView === "function") switchView("viewings");
-      renderViewings();
+      refreshViewings();
     });
     document.getElementById("navCalcBtn")?.addEventListener("click", () => {
       if (typeof switchView === "function") switchView("calculator");
@@ -5792,119 +5875,190 @@
     // -------------------------------------------------------------------------
     // 1. AI COPILOT ACTION ENGINE (Add Lead, Move Pipeline, Book Viewing)
     // -------------------------------------------------------------------------
-    window.tryExecuteAiAction = async function(rawText) {
-      const q = String(rawText || "").trim();
-      const low = q.toLowerCase();
+    window.tryExecuteAiAction = (function () {
+      const PENDING_TTL_MS = 60 * 1000;
+      let pending = null;
 
-      // A) Add Customer Action: e.g. "ضيف عميل اسمه أحمد علي 01012345678 التجمع 5 مليون"
-      if (/(?:ضيف|اضف|أضف|سجل|سجّل).*(?:عميل|رقم)|(?:add|create)\s+(?:lead|customer)/i.test(q)) {
-        const phoneMatch = q.match(/(?:\+?966|\+?20|00966|0020)?0?(?:1[0125]\d{8}|5\d{8}|\d{9,13})/);
-        if (!phoneMatch) {
-          return "لتنفيذ إضافة العميل تلقائياً، اكتب رقم الجوال مع الاسم — مثال:\n«ضيف عميل اسمه أحمد علي 01012345678 التجمع الخامس»";
+      const norm = s => String(s || "").toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+        .replace(/\s+/g, " ").trim();
+      const toDigits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      const onlyDigits = s => String(s || "").replace(/\D/g, "");
+      const customers = () =>
+        (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+
+      function normalizePhone(raw) {
+        let p = onlyDigits(raw);
+        if (p.startsWith("00")) p = p.slice(2);
+        if (/^20(1[0125]\d{8})$/.test(p)) return "0" + p.slice(2);
+        if (/^966(5\d{8})$/.test(p)) return "0" + p.slice(3);
+        if (/^1[0125]\d{8}$/.test(p)) return "0" + p;
+        if (/^5\d{8}$/.test(p)) return "0" + p;
+        if (/^01[0125]\d{8}$/.test(p) || /^05\d{8}$/.test(p)) return p;
+        return null;
+      }
+
+      function extractPhone(text) {
+        const m = toDigits(text).match(/(?:\+|00)?(?:20|966)?0?(?:1[0125]\d{8}|5\d{8})/);
+        if (!m) return null;
+        const phone = normalizePhone(m[0]);
+        return phone ? { phone, raw: m[0] } : null;
+      }
+
+      function findCustomer(nq, text) {
+        const list = customers().filter(c => c.name && norm(c.name).length >= 2);
+        const ph = extractPhone(text);
+        if (ph) {
+          const hit = list.find(c => onlyDigits(c.phone).endsWith(onlyDigits(ph.phone).slice(-9)));
+          if (hit) return { c: hit };
         }
-        const phone = phoneMatch[0].trim();
-        const withoutPhone = (q.slice(0, phoneMatch.index) + " " + q.slice(phoneMatch.index + phone.length)).trim();
-
-        // Extract optional budget (e.g. "5 مليون" or "2500000" or "500 الف")
-        let budgetStr = "";
-        const budMatch = withoutPhone.match(/(\d+(?:[.,]\d+)?)\s*(مليون|الف|ألف|million|k|egp|sar|جنيه|ريال)?/i);
-        if (budMatch && (budMatch[2] || budMatch[1].length >= 5)) {
-          let num = Number(budMatch[1].replace(/,/g, ""));
-          const unit = (budMatch[2] || "").toLowerCase();
-          if (unit.includes("مليون") || unit === "million") num = num * 1000000;
-          else if (unit.includes("الف") || unit.includes("ألف") || unit === "k") num = num * 1000;
-          budgetStr = num.toLocaleString("en-US");
+        const full = list.filter(c => nq.includes(norm(c.name)));
+        if (full.length) {
+          full.sort((a, b) => norm(b.name).length - norm(a.name).length);
+          if (full.length === 1 || norm(full[0].name).length > norm(full[1].name).length) return { c: full[0] };
+          return { ambiguous: full.slice(0, 5) };
         }
+        const first = list.filter(c => {
+          const f = norm(c.name).split(" ")[0];
+          return f.length >= 3 && nq.includes(f);
+        });
+        if (first.length === 1) return { c: first[0] };
+        if (first.length > 1) return { ambiguous: first.slice(0, 5) };
+        return {};
+      }
 
-        // Clean customer name cleanly
-        let namePart = withoutPhone
-          .replace(/(?:ضيف|اضف|أضف|سجل|سجّل|لي|ليا)\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/gi, " ")
-          .replace(/(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/gi, " ")
-          .replace(/(?:ميزانيته|بميزانية|ميزانيه|سعر|budget).*$/gi, " ")
-          .replace(/(?:ودا|وده|دا|هذا|هو)?\s*(?:رقمه|رقمو|رقم|تليفونه|جواله|phone)[:：]?/gi, " ")
-          .replace(/[:：\-]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!namePart) namePart = "عميل جديد";
+      const ambiguousMsg = arr =>
+        "في أكتر من عميل بنفس الاسم:\n" +
+        arr.map(c => `• ${c.name} — ${c.phone || ""}`).join("\n") +
+        "\nأعد الأمر بالاسم الكامل أو رقم الموبايل.";
 
-        const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode && typeof supabaseClient !== "undefined" && supabaseClient);
+      function askConfirm(type, payload, summary) {
+        pending = { type, payload, expires: Date.now() + PENDING_TTL_MS };
+        return `${summary}\n\nاكتب «تأكيد» للتنفيذ أو «إلغاء» (صالح لمدة دقيقة).`;
+      }
+
+      async function execAdd(p) {
+        const useSb = (typeof isSupabaseMode !== "undefined" && isSupabaseMode &&
+                       typeof supabaseClient !== "undefined" && supabaseClient);
         const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
         const payload = {
-          name: namePart,
-          phone: phone,
-          budget: budgetStr || "",
-          lead_source: "Keyvano AI",
-          is_today: true,
-          assigned_to: uid
+          name: p.name, phone: p.phone, budget: p.budget,
+          lead_source: "Keyvano AI", is_today: true, assigned_to: uid
         };
-
         if (useSb) {
           const { data, error } = await supabaseClient.from("customers").insert(payload).select().single();
           if (error) return "❌ تعذر إضافة العميل: " + error.message;
-          if (typeof state !== "undefined" && Array.isArray(state.customers)) {
-            state.customers.unshift(data);
-          }
-        } else if (typeof state !== "undefined" && Array.isArray(state.customers)) {
-          state.customers.unshift({ id: "c_ai_" + Date.now(), ...payload, created_at: new Date().toISOString() });
+          customers().unshift(data);
+        } else {
+          customers().unshift({ id: "c_ai_" + Date.now(), ...payload, created_at: new Date().toISOString() });
           if (typeof saveDemoData === "function") saveDemoData();
         }
         if (typeof renderAll === "function") renderAll();
-        return `✅ تم التنفيذ! أضفت العميل ${namePart} (${phone})${budgetStr ? " — الميزانية: " + budgetStr : ""} إلى قائمة أرقام اليوم بنجاح.`;
+        return `✅ تم التنفيذ! أضفت العميل ${p.name} (${p.phone})${p.budget ? " — الميزانية: " + p.budget : ""}.`;
       }
 
-      // B) Move Pipeline Stage Action: e.g. "انقل أحمد علي لمرحلة التفاوض"
-      if (/(?:انقل|حرك|حرّك|حوّل|حول|ودّي|ودي|move)\s+/i.test(q) && /(?:مرحلة|مرحل|جديد|تواصل|معاينة|تفاوض|اغلاق|إغلاق|new|contact|viewing|negotiation|won|closed)/i.test(low)) {
-        const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
-        const matchedCust = custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase().split(" ")[0]) && c.name.trim().length >= 2)
-          || custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase()));
-        if (!matchedCust) {
-          return "اكتب اسم العميل الموجود في قائمتك مع المرحلة — مثال:\n«انقل أحمد علي لمرحلة التفاوض»";
-        }
-        let targetStage = "contacted", stageLabel = "تم التواصل";
-        if (/جديد|new/.test(low)) { targetStage = "new"; stageLabel = "عميل جديد"; }
-        else if (/معاينة|viewing/.test(low)) { targetStage = "viewing"; stageLabel = "معاينة"; }
-        else if (/تفاوض|negotiation/.test(low)) { targetStage = "negotiation"; stageLabel = "تفاوض"; }
-        else if (/اغلاق|إغلاق|مباع|won|closed/.test(low)) { targetStage = "won"; stageLabel = "تم الإغلاق"; }
-
-        if (typeof window.movePipelineCard === "function") {
-          window.movePipelineCard(matchedCust.id, targetStage);
-          return `✅ تم التنفيذ! نقلت العميل **${matchedCust.name}** إلى مرحلة **${stageLabel}** في لوحة الصفقات.`;
-        }
-      }
-
-      // C) Book Viewing Action: e.g. "احجز معاينة لـ أحمد بكرة الساعة 4"
-      if (/(?:احجز|حدد|سجل|ضبط)\s*معاينة|(?:book|schedule)\s+viewing/i.test(q)) {
-        const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
-        const matchedCust = custs.find(c => c.name && q.toLowerCase().includes(c.name.toLowerCase().split(" ")[0]) && c.name.trim().length >= 2);
-        if (!matchedCust) {
-          return "اكتب اسم العميل لحجز المعاينة — مثال:\n«احجز معاينة لـ أحمد بكرة الساعة 4»";
-        }
-        const dt = new Date();
-        if (/بعد بكرة|after tomorrow/.test(low)) dt.setDate(dt.getDate() + 2);
-        else if (/بكرة|غدا|غداً|tomorrow/.test(low)) dt.setDate(dt.getDate() + 1);
-        const hrMatch = q.match(/(?:الساعة|ساعة|at)\s*(\d{1,2})/i);
-        let hr = hrMatch ? Number(hrMatch[1]) : 16;
-        if (hr >= 1 && hr <= 10 && !/صباح|am/i.test(low)) hr += 12;
-        dt.setHours(hr, 0, 0, 0);
-
-        let list = [];
-        try { list = JSON.parse(localStorage.getItem(VIEWINGS_LS_KEY) || "[]") || []; } catch (e) {}
-        list.push({
-          id: "vw_ai_" + Date.now(),
-          custId: matchedCust.id,
-          custName: matchedCust.name,
-          custPhone: matchedCust.phone || "",
-          propTitle: "",
-          dt: dt.toISOString().slice(0, 16),
-          location: "تم الحجز عبر Keyvano AI",
-          done: false
+      async function execViewing(p) {
+        if (typeof window.keyvanoAddViewing !== "function") return "❌ وحدة المعاينات غير جاهزة.";
+        const res = await window.keyvanoAddViewing({
+          custId: p.custId, custName: p.custName, custPhone: p.custPhone,
+          dt: p.dt, location: "تم الحجز عبر Keyvano AI", source: "ai"
         });
-        try { localStorage.setItem(VIEWINGS_LS_KEY, JSON.stringify(list)); } catch (e) {}
-        return `✅ تم التنفيذ! حجزت معاينة للعميل **${matchedCust.name}** يوم ${dt.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })} في تبويب **المعاينات**.`;
+        return res.ok ? `✅ تم التنفيذ! حجزت معاينة لـ ${p.custName} (${p.label}).`
+                      : "❌ تعذر حجز المعاينة: " + res.error;
       }
 
-      return null;
-    };
+      const STAGE_RULES = [
+        { id: "negotiation", label: "تفاوض",        re: /تفاوض|negotiation/ },
+        { id: "won",         label: "تم الإغلاق",   re: /اغلاق|مباع|\bwon\b|closed/ },
+        { id: "viewing",     label: "معاينة",       re: /معاينه|viewing/ },
+        { id: "contacted",   label: "تم التواصل",   re: /تواصل|contact/ },
+        { id: "new",         label: "عميل جديد",    re: /جديد|\bnew\b/ }
+      ];
+
+      return async function (rawText) {
+        const q = toDigits(String(rawText || "").trim());
+        if (!q) return null;
+        const nq = norm(q);
+
+        if (pending && Date.now() > pending.expires) pending = null;
+        if (pending) {
+          if (/^(?:تاكيد|نعم|ايوه|اه|confirm|yes|y)$/.test(nq)) {
+            const job = pending; pending = null;
+            return job.type === "add" ? execAdd(job.payload) : execViewing(job.payload);
+          }
+          if (/^(?:الغاء|لا|cancel|no|n)$/.test(nq)) { pending = null; return "تم الإلغاء."; }
+        }
+
+        if (/^(?:ضيف|اضف|سجل)(?:لي|ليا)?\s.*(?:عميل|رقم)|^(?:add|create)\s+(?:new\s+)?(?:lead|customer)/.test(nq)) {
+          const ph = extractPhone(q);
+          if (!ph) return "لتنفيذ إضافة العميل اكتب الاسم ورقم الموبايل — مثال:\n«ضيف عميل اسمه أحمد علي 01012345678 التجمع الخامس 5 مليون»";
+          const dup = customers().find(c => onlyDigits(c.phone).endsWith(onlyDigits(ph.phone).slice(-9)));
+          if (dup) return `⚠️ الرقم ده موجود بالفعل باسم ${dup.name}. لم أضف شيئًا.`;
+
+          let rest = q.replace(ph.raw, " ");
+          let budget = "";
+          const bm = rest.match(/(\d+(?:[.,]\d+)?)\s*(مليون|الف|ألف|million|k)(?=\s|$)/i)
+                  || rest.match(/(?:^|[^\d])(\d{6,})(?!\d)/);
+          if (bm) {
+            let num = Number(bm[1].replace(",", "."));
+            const unit = (bm[2] || "").toLowerCase();
+            if (unit === "مليون" || unit === "million") num *= 1e6;
+            else if (unit) num *= 1e3;
+            budget = num.toLocaleString("en-US");
+            rest = rest.replace(bm[2] ? bm[0] : bm[1], " ");
+          }
+
+          let name = rest
+            .replace(/^(?:ضيف|اضف|أضف|سجل|سجّل)(?:لي|ليا)?\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/i, " ")
+            .replace(/^(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/i, " ")
+            .replace(/(?:ميزانيته|بميزانية|ميزانيه|budget).*$/i, " ")
+            .replace(/(?:رقمه|رقمو|تليفونه|جواله|phone|رقم)\s*[:：]?/gi, " ")
+            .replace(/[:：\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+          if (!name) name = "عميل جديد";
+
+          return askConfirm("add", { name, phone: ph.phone, budget },
+            `سأضيف العميل:\n• الاسم: ${name}\n• الموبايل: ${ph.phone}${budget ? "\n• الميزانية: " + budget : ""}`);
+        }
+
+        if (/^(?:انقل|حرك|حول|ودي|move)\s/.test(nq) &&
+            /(?:مرحله|جديد|تواصل|معاينه|تفاوض|اغلاق|new|contact|viewing|negotiation|won|closed)/.test(nq)) {
+          const r = findCustomer(nq, q);
+          if (r.ambiguous) return ambiguousMsg(r.ambiguous);
+          if (!r.c) return "اكتب اسم العميل الموجود في قائمتك مع المرحلة — مثال:\n«انقل أحمد علي لمرحلة التفاوض»";
+          const hit = STAGE_RULES.find(s => s.re.test(nq));
+          if (!hit) return "حدد المرحلة: جديد / تم التواصل / معاينة / تفاوض / إغلاق.";
+          if (typeof window.movePipelineCard !== "function") return null;
+          const ok = await window.movePipelineCard(r.c.id, hit.id);
+          return ok ? `✅ تم التنفيذ! نقلت ${r.c.name} إلى مرحلة «${hit.label}».` : "❌ تعذر نقل العميل.";
+        }
+
+        if (/(?:احجز|حدد|سجل|ضبط)\s*معاينه|(?:book|schedule)\s+viewing/.test(nq)) {
+          const r = findCustomer(nq, q);
+          if (r.ambiguous) return ambiguousMsg(r.ambiguous);
+          if (!r.c) return "اكتب اسم العميل لحجز المعاينة — مثال:\n«احجز معاينة لـ أحمد بكرة الساعة 4»";
+
+          const d = new Date();
+          if (/بعد بكره|after tomorrow/.test(nq)) d.setDate(d.getDate() + 2);
+          else if (/بكره|غدا|tomorrow/.test(nq)) d.setDate(d.getDate() + 1);
+          const tm = nq.match(/(?:الساعه|ساعه|at)\s*(\d{1,2})(?::(\d{2}))?/);
+          let hr = tm ? Number(tm[1]) : 16;
+          const mn = tm && tm[2] ? Number(tm[2]) : 0;
+          if (hr >= 1 && hr <= 10 && !/صباح|am/.test(nq)) hr += 12;
+          d.setHours(hr, mn, 0, 0);
+
+          const pad = n => String(n).padStart(2, "0");
+          const dtLocal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          const label = d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+
+          return askConfirm("viewing",
+            { custId: r.c.id, custName: r.c.name, custPhone: r.c.phone || "", dt: dtLocal, label },
+            `سأحجز معاينة:\n• العميل: ${r.c.name}\n• الموعد: ${label}`);
+        }
+
+        return null;
+      };
+    })();
 
     // -------------------------------------------------------------------------
     // 2. VOICE-TO-CRM (Web Speech API for AI Copilot & Call Notes)
