@@ -3704,10 +3704,35 @@
 
     <div id="keyvanoAiMessages" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;"></div>
 
+    <style>
+      @keyframes kaiWave { 0%,100% { height: 6px; } 50% { height: 18px; } }
+      .kai-bar { width: 3px; border-radius: 3px; background: #4ade80; animation: kaiWave 0.7s ease-in-out infinite; }
+      @keyframes kaiPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+      .kai-rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: kaiPulse 0.9s infinite; flex-shrink: 0; }
+    </style>
     <form id="keyvanoAiInputWrap" style="padding:10px;display:flex;gap:6px;align-items:center;">
       <input id="keyvanoAiInput" type="text" autocomplete="off" placeholder="اسأل Keyvano AI أو قل أمر..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:12.5px;outline:none;">
       <button type="button" id="keyvanoAiMicBtn" title="تسجيل صوتي (Voice-to-CRM)" style="padding:9px 11px;border-radius:12px;background:#1e293b;color:#f5d380;border:1px solid #d4a853;font-weight:800;font-size:13px;cursor:pointer;">🎤</button>
       <button type="submit" id="keyvanoAiSendBtn" style="padding:9px 15px;border-radius:12px;background:#0f2444;color:#f5d380;border:1px solid #d4a853;font-weight:800;font-size:12px;cursor:pointer;">إرسال</button>
+
+      <!-- WhatsApp-style Voice Recording Bar (Hidden until Mic clicked) -->
+      <div id="keyvanoAiRecBar" class="hidden" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;border:1px solid #22c55e;border-radius:14px;padding:7px 10px;">
+        <button type="button" id="kaiRecCancelBtn" title="إلغاء" style="background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid #ef4444;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:12px;cursor:pointer;flex-shrink:0;">✕</button>
+        <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0;overflow:hidden;">
+          <span class="kai-rec-dot"></span>
+          <span id="kaiRecTimer" style="font-family:monospace;font-size:12px;font-weight:800;color:#f8fafc;flex-shrink:0;">0:00</span>
+          <div style="display:flex;align-items:center;gap:2.5px;height:20px;flex-shrink:0;">
+            <span class="kai-bar" style="animation-delay:0s;"></span>
+            <span class="kai-bar" style="animation-delay:0.15s;"></span>
+            <span class="kai-bar" style="animation-delay:0.3s;"></span>
+            <span class="kai-bar" style="animation-delay:0.1s;"></span>
+            <span class="kai-bar" style="animation-delay:0.25s;"></span>
+          </div>
+          <span id="kaiRecPreview" style="font-size:11.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">جاري الاستماع...</span>
+        </div>
+        <button type="button" id="kaiRecEditBtn" title="تعديل النص قبل الإرسال" style="padding:6px 9px;border-radius:999px;background:rgba(255,255,255,0.12);color:#f5d380;border:1px solid rgba(212,168,83,0.4);font-weight:800;font-size:11px;cursor:pointer;flex-shrink:0;">✏️</button>
+        <button type="button" id="kaiRecSendBtn" style="padding:6px 13px;border-radius:999px;background:#16a34a;color:#ffffff;border:none;font-weight:800;font-size:12px;cursor:pointer;flex-shrink:0;">إرسال ➤</button>
+      </div>
     </form>
   </div>
 
@@ -5942,7 +5967,164 @@
       });
     }
 
-    attachSpeechButton("keyvanoAiMicBtn", "keyvanoAiInput", "keyvanoAiInputWrap");
+    // WhatsApp-style Voice Recording Bar for Keyvano AI
+    (function initWhatsAppVoiceBar() {
+      const micBtn = document.getElementById("keyvanoAiMicBtn");
+      const textInput = document.getElementById("keyvanoAiInput");
+      const textSendBtn = document.getElementById("keyvanoAiSendBtn");
+      const recBar = document.getElementById("keyvanoAiRecBar");
+      const cancelBtn = document.getElementById("kaiRecCancelBtn");
+      const recSendBtn = document.getElementById("kaiRecSendBtn");
+      const timerEl = document.getElementById("kaiRecTimer");
+      const previewEl = document.getElementById("kaiRecPreview");
+      const aiForm = document.getElementById("keyvanoAiInputWrap");
+      if (!micBtn || !recBar) return;
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null;
+      let timerInt = null;
+      let secs = 0;
+      let finalTranscript = "";
+      let active = false;
+
+      function showNormalMode() {
+        active = false;
+        if (timerInt) { clearInterval(timerInt); timerInt = null; }
+        recBar.classList.add("hidden");
+        recBar.style.display = "none";
+        textInput.style.display = "";
+        micBtn.style.display = "";
+        textSendBtn.style.display = "";
+      }
+
+      function showRecordingMode() {
+        active = true;
+        secs = 0;
+        finalTranscript = "";
+        timerEl.textContent = "0:00";
+        previewEl.textContent = (localStorage.getItem("keyvano_lang") === "en") ? "Listening..." : "جاري الاستماع...";
+        textInput.style.display = "none";
+        micBtn.style.display = "none";
+        textSendBtn.style.display = "none";
+        recBar.classList.remove("hidden");
+        recBar.style.display = "flex";
+        timerInt = setInterval(() => {
+          secs++;
+          const m = Math.floor(secs / 60);
+          const s = String(secs % 60).padStart(2, "0");
+          timerEl.textContent = `${m}:${s}`;
+        }, 1000);
+      }
+
+      // Ensure initial hidden state doesn't conflict with inline display:flex
+      recBar.style.display = "none";
+
+      function normalizeRealEstateSpeech(raw) {
+        let s = String(raw || "");
+        // 1. Convert Eastern Arabic / Hindi numerals (٠١٢٣٤٥٦٧٨٩) to Western digits
+        const arDigits = "٠١٢٣٤٥٦٧٨٩";
+        s = s.replace(/[٠-٩]/g, d => String(arDigits.indexOf(d)));
+        // 2. Normalize common spoken Arabic numbers for budgets/years
+        const wordNums = [
+          [/\b(?:واحد|واحده)\s+مليون/g, "1 مليون"],
+          [/\b(?:اتنين|اثنين|تنين)\s+مليون\s+ونص/g, "2.5 مليون"],
+          [/\b(?:اتنين|اثنين)\s+مليون/g, "2 مليون"],
+          [/\b(?:تلاتة|تلاته|ثلاثة|ثلاثه)\s+مليون/g, "3 مليون"],
+          [/\b(?:أربعة|اربعة|اربعه)\s+مليون/g, "4 مليون"],
+          [/\b(?:خمسة|خمسه)\s+مليون/g, "5 مليون"],
+          [/\b(?:ستة|سته)\s+مليون/g, "6 مليون"],
+          [/\b(?:سبعة|سبعه)\s+مليون/g, "7 مليون"],
+          [/\b(?:تمنية|ثمانية|تمنيه)\s+مليون/g, "8 مليون"],
+          [/\b(?:تسعة|تسعه)\s+مليون/g, "9 مليون"],
+          [/\b(?:عشرة|عشره)\s+مليون/g, "10 مليون"]
+        ];
+        wordNums.forEach(([rx, rep]) => { s = s.replace(rx, rep); });
+        // 3. Fix common Real Estate / CRM ASR mishearings
+        const dict = [
+          [/كيف\s*انو|كفانو|كيفانو/gi, "Keyvano"],
+          [/بايب\s*لاين|بيب\s*لاين|بابلين/gi, "Pipeline"],
+          [/واتس\s*اب|واتس\s*أب/gi, "واتساب"],
+          [/التجمع\s*ال\s*5/g, "التجمع الخامس"],
+          [/ايجار|إجار/g, "إيجار"],
+          [/معاينه/g, "معاينة"],
+          [/تفاوض/g, "تفاوض"],
+          [/ميزانيه/g, "ميزانيته"],
+          [/تضيف|ضيف\s*لي|ضف\s*لي/g, "ضيف"],
+          [/العميل\s*اسمه|عميل\s*اسمو/g, "عميل اسمه"]
+        ];
+        dict.forEach(([rx, rep]) => { s = s.replace(rx, rep); });
+        // 4. Collapse spaces inside spoken phone numbers (e.g. "010 1601 1346" -> "01016011346")
+        s = s.replace(/((?:\+?20|\+?966|0)?(?:1[0125]|5)[\d\s\-]{7,14}\d)/g, m => m.replace(/[\s\-]+/g, ""));
+        return s.replace(/\s+/g, " ").trim();
+      }
+
+      const editBtn = document.getElementById("kaiRecEditBtn");
+      if (editBtn) {
+        editBtn.addEventListener("click", () => {
+          if (rec) { try { rec.stop(); } catch (e) {} }
+          const spoken = normalizeRealEstateSpeech(finalTranscript || "");
+          showNormalMode();
+          if (spoken) {
+            textInput.value = spoken;
+            textInput.focus();
+          }
+        });
+      }
+
+      micBtn.addEventListener("click", () => {
+        if (!SpeechRec) {
+          if (typeof showToast === "function") showToast("التسجيل الصوتي مدعوم في متصفح Chrome وEdge.");
+          return;
+        }
+        showRecordingMode();
+        rec = new SpeechRec();
+        rec.lang = (localStorage.getItem("keyvano_lang") === "en") ? "en-US" : "ar-EG";
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+
+        rec.onresult = (ev) => {
+          let interim = "";
+          let built = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            const res = ev.results[i];
+            // Pick best alternative (prefer one containing digits/phone if available)
+            let best = res[0].transcript;
+            if (res.length > 1) {
+              for (let a = 0; a < res.length; a++) {
+                if (/\d{4,}/.test(res[a].transcript)) { best = res[a].transcript; break; }
+              }
+            }
+            if (res.isFinal) built += best + " ";
+            else interim += best;
+          }
+          finalTranscript = normalizeRealEstateSpeech(built + interim);
+          if (finalTranscript) previewEl.textContent = finalTranscript;
+        };
+        rec.onerror = () => {
+          if (!finalTranscript) previewEl.textContent = "تأكد من إذن الميكروفون ثم تحدث...";
+        };
+        try { rec.start(); } catch (e) { showNormalMode(); }
+      });
+
+      cancelBtn.addEventListener("click", () => {
+        if (rec) { try { rec.stop(); } catch (e) {} }
+        finalTranscript = "";
+        showNormalMode();
+      });
+
+      recSendBtn.addEventListener("click", () => {
+        if (rec) { try { rec.stop(); } catch (e) {} }
+        const spoken = normalizeRealEstateSpeech(finalTranscript || "");
+        showNormalMode();
+        if (spoken && aiForm) {
+          textInput.value = spoken;
+          aiForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        } else if (typeof showToast === "function") {
+          showToast("لم يتم التقاط كلام — حاول مرة أخرى.");
+        }
+      });
+    })();
     attachSpeechButton("fbVoiceBtn", "fbNotes", null);
 
     // -------------------------------------------------------------------------
