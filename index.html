@@ -430,7 +430,19 @@
           <!-- KEYVANO_RENTALS_NAV_START -->
           <button type="button" id="navPropertiesBtn" data-view="properties" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 hover:bg-slate-800 transition flex items-center gap-1.5">
             <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
-            <span id="navPropertiesLabel">الوحدات</span>
+            <span id="navPropertiesLabel">Properties</span>
+          </button>
+          <button type="button" id="navPipelineBtn" data-view="pipeline" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-300 hover:bg-slate-800 transition flex items-center gap-1.5">
+            <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
+            <span id="navPipelineLabel">Pipeline</span>
+          </button>
+          <button type="button" id="navViewingsBtn" data-view="viewings" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-violet-300 hover:bg-slate-800 transition flex items-center gap-1.5">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+            <span id="navViewingsLabel">Viewings</span>
+          </button>
+          <button type="button" id="navCalcBtn" data-view="calculator" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-teal-300 hover:bg-slate-800 transition flex items-center gap-1.5">
+            <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+            <span id="navCalcLabel">Calculator</span>
           </button>
           <button type="button" id="navRentalsBtn" data-view="rentals" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50 hover:text-white transition">
             <span id="navRentalsLabel">Rentals</span> <span id="navRentalsAlertCount" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-[10px]">0</span>
@@ -1282,6 +1294,151 @@
           <div id="propMatchList" class="p-5 space-y-3 max-h-[65vh] overflow-y-auto"></div>
         </div>
       </div>
+
+      
+      <!-- ==================== VIEW: SALES PIPELINE (KANBAN) ==================== -->
+      <section id="view-pipeline" class="view-section space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">مراحل الصفقات | Sales Pipeline</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">اسحب كارت العميل أو استخدم الأسهم لنقله بين مراحل البيع ومتابعة إجمالي قيمة الصفقات المفتوحة.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="px-3.5 py-2 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold border border-amber-500/30">
+              إجمالي الـ Pipeline: <span id="pipelineTotalValue">0</span>
+            </div>
+          </div>
+        </div>
+        <div id="pipelineBoard" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3.5 items-start"></div>
+      </section>
+
+      <!-- ==================== VIEW: PROPERTY VIEWINGS CALENDAR ==================== -->
+      <section id="view-viewings" class="view-section space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">جدول المعاينات | Property Viewings</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">جدولة مواعيد معاينة الوحدات مع العملاء وإرسال تأكيد الموعد عبر واتساب بضغطة زر.</p>
+          </div>
+          <button type="button" id="btnNewViewing" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            + حجز معاينة جديدة
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form id="viewingForm" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">تفاصيل المعاينة</h3>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">العميل *</label>
+              <select id="vwCustomerSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">الوحدة العقارية</label>
+              <select id="vwPropertySelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">التاريخ والوقت *</label>
+              <input type="datetime-local" id="vwDateTime" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">موقع التجمع / ملاحظات</label>
+              <input type="text" id="vwLocation" placeholder="بوابة الكمبوند / مقر المكتب..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+              تأكيد وحفظ المعاينة
+            </button>
+          </form>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">المعاينات المجدولة</h3>
+              <span id="vwCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-700">0</span>
+            </div>
+            <div id="viewingsList" class="space-y-2.5 max-h-[520px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: INSTALLMENT & MORTGAGE CALCULATOR ==================== -->
+      <section id="view-calculator" class="view-section space-y-5">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">حاسبة الأقساط والتمويل | Payment Plan Calculator</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">احسب المقدم والأقساط الدورية لأي وحدة في ثانية وأرسل خطة السداد للعميل على واتساب فوراً.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">اختر وحدة من المخزون (اختياري)</label>
+              <select id="calcPropSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">سعر الوحدة الإجمالي *</label>
+                <input type="number" id="calcPrice" value="5000000" min="0" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">العملة</label>
+                <select id="calcCurrency" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="EGP">ج.م (EGP)</option>
+                  <option value="SAR">ر.س (SAR)</option>
+                  <option value="QAR">ر.ق (QAR)</option>
+                  <option value="BHD">د.ب (BHD)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المقدم (%)</label>
+                <input type="number" id="calcDownPct" value="10" min="0" max="95" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">عدد السنوات</label>
+                <input type="number" id="calcYears" value="8" min="1" max="30" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">عائد سنوي (%)</label>
+                <input type="number" id="calcRate" value="0" min="0" max="40" step="0.1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">دورية القسط</label>
+              <select id="calcFreq" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                <option value="12">شهري (Monthly)</option>
+                <option value="4" selected>ربع سنوي (Quarterly)</option>
+                <option value="2">نصف سنوي (Semi-Annual)</option>
+                <option value="1">سنوي (Annual)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-2xl border border-amber-500/40 p-6 shadow-xl flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">ملخص خطة السداد الجاهزة للعميل</div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700">
+                  <div class="text-[11px] text-slate-400">قيمة المقدم</div>
+                  <div id="calcResDown" class="text-xl font-extrabold text-amber-300 mt-1">500,000 EGP</div>
+                </div>
+                <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700">
+                  <div class="text-[11px] text-slate-400">المبلغ المتبقي للتقسيط</div>
+                  <div id="calcResRemain" class="text-xl font-extrabold text-white mt-1">4,500,000 EGP</div>
+                </div>
+              </div>
+              <div class="bg-emerald-950/60 rounded-2xl p-4 border border-emerald-500/40 text-center">
+                <div id="calcResFreqLbl" class="text-xs text-emerald-300 font-bold">قيمة القسط الربع سنوي</div>
+                <div id="calcResInstallment" class="text-3xl font-extrabold text-emerald-400 mt-1">140,625 EGP</div>
+                <div id="calcResCount" class="text-xs text-slate-300 mt-1">على 32 قسط متساوي</div>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <select id="calcClientSelect" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white"></select>
+              <button type="button" id="btnSendCalcWa" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                📲 إرسال خطة السداد على واتساب
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section id="view-rentals" class="view-section space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -5166,6 +5323,356 @@
 
     // Initial load after auth/app bootstrap
     setTimeout(loadProperties, 1200);
+  })();
+  </script>
+
+
+  <!-- =========================================================================
+       KEYVANO GLOBAL CRM SUITE: PIPELINE (KANBAN), VIEWINGS & CALCULATOR
+       ========================================================================= -->
+  <script>
+  (function() {
+    const PIPE_LS_KEY = "keyvano_pipeline_stages_v1";
+    const VIEWINGS_LS_KEY = "keyvano_property_viewings_v1";
+    const PROP_LS_KEY = "keyvano_properties_inventory_v1";
+
+    const STAGES = [
+      { id: "new",         titleAr: "عميل جديد",    titleEn: "New Lead",     color: "border-t-sky-500",     badge: "bg-sky-100 text-sky-700" },
+      { id: "contacted",   titleAr: "تم التواصل",   titleEn: "Contacted",    color: "border-t-blue-500",    badge: "bg-blue-100 text-blue-700" },
+      { id: "viewing",     titleAr: "معاينة",       titleEn: "Viewing",      color: "border-t-violet-500",  badge: "bg-violet-100 text-violet-700" },
+      { id: "negotiation", titleAr: "تفاوض",        titleEn: "Negotiation",  color: "border-t-amber-500",   badge: "bg-amber-100 text-amber-700" },
+      { id: "won",         titleAr: "تم الإغلاق",   titleEn: "Closed Won",   color: "border-t-emerald-500", badge: "bg-emerald-100 text-emerald-700" }
+    ];
+
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
+    function normWa(raw) {
+      let p = String(raw || "").replace(/[^\d+]/g, "");
+      if (p.startsWith("00")) p = p.slice(2);
+      else if (p.startsWith("+")) p = p.slice(1);
+      else if (/^01[0125]\d{8}$/.test(p)) p = "2" + p;
+      else if (/^05\d{8}$/.test(p)) p = "966" + p.slice(1);
+      return p;
+    }
+
+    function getPropsCache() {
+      try { return JSON.parse(localStorage.getItem(PROP_LS_KEY) || "[]") || []; } catch (e) { return []; }
+    }
+
+    function getPipeMap() {
+      try { return JSON.parse(localStorage.getItem(PIPE_LS_KEY) || "{}") || {}; } catch (e) { return {}; }
+    }
+
+    function setPipeStage(custId, stageId) {
+      const m = getPipeMap();
+      m[custId] = stageId;
+      try { localStorage.setItem(PIPE_LS_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+
+    function inferStage(c, pipeMap) {
+      if (pipeMap[c.id]) return pipeMap[c.id];
+      const st = String(c.status || "").toLowerCase();
+      if (st.includes("won") || st.includes("closed")) return "won";
+      if (st.includes("interest")) return "negotiation";
+      if (st.includes("follow")) return "contacted";
+      return "new";
+    }
+
+    function parseBudget(c) {
+      const raw = String(c.budget || c.notes || "").replace(/,/g, "");
+      const m = raw.match(/\d{4,9}/);
+      return m ? Number(m[0]) : 0;
+    }
+
+    // --- 1. Bilingual Nav Labels Sync ---
+    function syncExtraNavLang() {
+      const isAr = (localStorage.getItem("keyvano_lang") || "en") === "ar";
+      const map = {
+        navPropertiesLabel: isAr ? "الوحدات" : "Properties",
+        navPipelineLabel:   isAr ? "الصفقات" : "Pipeline",
+        navViewingsLabel:   isAr ? "المعاينات" : "Viewings",
+        navCalcLabel:       isAr ? "الحاسبة" : "Calculator"
+      };
+      Object.entries(map).forEach(([id, txt]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
+    }
+    setInterval(syncExtraNavLang, 800);
+    syncExtraNavLang();
+
+    // --- 2. Sales Pipeline (Kanban) ---
+    window.movePipelineCard = function(custId, dirOrStage) {
+      const pipeMap = getPipeMap();
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      const c = custs.find(x => String(x.id) === String(custId));
+      if (!c) return;
+      const cur = inferStage(c, pipeMap);
+      let next = dirOrStage;
+      if (dirOrStage === -1 || dirOrStage === 1) {
+        const idx = STAGES.findIndex(s => s.id === cur);
+        const targetIdx = Math.max(0, Math.min(STAGES.length - 1, idx + dirOrStage));
+        next = STAGES[targetIdx].id;
+      }
+      setPipeStage(custId, next);
+      renderPipeline();
+      if (typeof showToast === "function") showToast("تم تحديث مرحلة العميل.");
+    };
+
+    function renderPipeline() {
+      const board = document.getElementById("pipelineBoard");
+      if (!board) return;
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      const pipeMap = getPipeMap();
+      const isAr = (localStorage.getItem("keyvano_lang") || "en") === "ar";
+
+      let grandTotal = 0;
+      const colsHtml = STAGES.map((st, sIdx) => {
+        const items = custs.filter(c => inferStage(c, pipeMap) === st.id);
+        const colVal = items.reduce((sum, c) => sum + parseBudget(c), 0);
+        grandTotal += colVal;
+
+        const cardsHtml = items.length ? items.map(c => {
+          const b = parseBudget(c);
+          return `
+            <div draggable="true" data-cust-id="${esc(c.id)}" class="pipe-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm cursor-grab active:cursor-grabbing space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-bold text-slate-900 text-xs leading-snug">${esc(c.name)}</div>
+                ${b > 0 ? `<span class="text-[10px] font-extrabold text-blue-600 shrink-0">${fmt(b)}</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-500">${esc(c.phone || "")}</div>
+              <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                <button type="button" onclick="window.movePipelineCard('${esc(c.id)}', -1)" ${sIdx === 0 ? "disabled" : ""} class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold disabled:opacity-30">◀</button>
+                <a href="https://wa.me/${normWa(c.phone)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-emerald-600 hover:underline">واتساب</a>
+                <button type="button" onclick="window.movePipelineCard('${esc(c.id)}', 1)" ${sIdx === STAGES.length - 1 ? "disabled" : ""} class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold disabled:opacity-30">▶</button>
+              </div>
+            </div>`;
+        }).join("") : '<div class="text-center py-6 text-[11px] text-slate-400">لا يوجد عملاء</div>';
+
+        return `
+          <div data-stage-id="${st.id}" class="pipe-col bg-slate-100/80 rounded-2xl border border-slate-200 border-t-4 ${st.color} p-3 space-y-2.5 min-h-[280px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-900">${isAr ? st.titleAr : st.titleEn}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badge}">${items.length}</span>
+            </div>
+            ${colVal > 0 ? `<div class="text-[11px] font-bold text-slate-500">القيمة: ${fmt(colVal)}</div>` : ""}
+            <div class="space-y-2">${cardsHtml}</div>
+          </div>`;
+      }).join("");
+
+      board.innerHTML = colsHtml;
+      const totEl = document.getElementById("pipelineTotalValue");
+      if (totEl) totEl.textContent = fmt(grandTotal);
+
+      // Drag & Drop bindings
+      board.querySelectorAll(".pipe-card").forEach(card => {
+        card.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", card.dataset.custId || "");
+        });
+      });
+      board.querySelectorAll(".pipe-col").forEach(col => {
+        col.addEventListener("dragover", (e) => e.preventDefault());
+        col.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const cid = e.dataTransfer.getData("text/plain");
+          if (cid && col.dataset.stageId) window.movePipelineCard(cid, col.dataset.stageId);
+        });
+      });
+    }
+
+    // --- 3. Property Viewings Calendar ---
+    function loadViewings() {
+      try { return JSON.parse(localStorage.getItem(VIEWINGS_LS_KEY) || "[]") || []; } catch (e) { return []; }
+    }
+    function saveViewings(list) {
+      try { localStorage.setItem(VIEWINGS_LS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function populateViewingSelects() {
+      const custSel = document.getElementById("vwCustomerSelect");
+      const propSel = document.getElementById("vwPropertySelect");
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      const props = getPropsCache();
+
+      if (custSel) {
+        custSel.innerHTML = custs.length
+          ? custs.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone || "")})</option>`).join("")
+          : '<option value="">لا يوجد عملاء بعد</option>';
+      }
+      if (propSel) {
+        propSel.innerHTML = '<option value="">-- معاينة عامة / بدون تحديد وحدة --</option>' +
+          props.map(p => `<option value="${esc(p.id)}">${esc(p.unit_code)} — ${esc(p.title)}</option>`).join("");
+      }
+    }
+
+    window.toggleViewingDone = function(id) {
+      const list = loadViewings();
+      const item = list.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveViewings(list); renderViewings(); }
+    };
+
+    window.deleteViewing = function(id) {
+      const list = loadViewings().filter(x => x.id !== id);
+      saveViewings(list);
+      renderViewings();
+    };
+
+    function renderViewings() {
+      populateViewingSelects();
+      const box = document.getElementById("viewingsList");
+      const badge = document.getElementById("vwCountBadge");
+      if (!box) return;
+      const list = loadViewings().sort((a, b) => new Date(a.dt) - new Date(b.dt));
+      if (badge) badge.textContent = String(list.filter(x => !x.done).length);
+      if (!list.length) {
+        box.innerHTML = '<div class="text-center py-10 text-xs text-slate-400">لا توجد معاينات مجدولة حالياً — احجز أول معاينة من النموذج.</div>';
+        return;
+      }
+      box.innerHTML = list.map(v => {
+        const dtStr = v.dt ? new Date(v.dt).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
+        const waMsg = encodeURIComponent(`السلام عليكم أستاذ ${v.custName}، نؤكد معكم موعد معاينة ${v.propTitle || "الوحدة العقارية"} يوم ${dtStr}${v.location ? " — مكان التجمع: " + v.location : ""}. يسعدنا تواجدكم.`);
+        return `
+          <div class="p-3.5 rounded-xl border ${v.done ? "bg-slate-50 border-slate-200 opacity-70" : "bg-white border-violet-200"} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900 ${v.done ? "line-through" : ""}">${esc(v.custName)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.done ? "bg-emerald-100 text-emerald-700" : "bg-violet-100 text-violet-700"}">${v.done ? "تمت" : "قادمة"}</span>
+              </div>
+              <div class="text-xs text-slate-600 mt-0.5">📅 ${esc(dtStr)} ${v.propTitle ? "• 🏢 " + esc(v.propTitle) : ""}</div>
+              ${v.location ? `<div class="text-[11px] text-slate-500 mt-0.5">📍 ${esc(v.location)}</div>` : ""}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <a href="https://wa.me/${normWa(v.custPhone)}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">📲 تأكيد واتساب</a>
+              <button type="button" onclick="window.toggleViewingDone('${esc(v.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">${v.done ? "إعادة" : "تمت ✓"}</button>
+              <button type="button" onclick="window.deleteViewing('${esc(v.id)}')" class="px-2 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-[11px] font-bold">حذف</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    document.getElementById("viewingForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cid = document.getElementById("vwCustomerSelect").value;
+      const pid = document.getElementById("vwPropertySelect").value;
+      const dt = document.getElementById("vwDateTime").value;
+      const loc = document.getElementById("vwLocation").value.trim();
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      const c = custs.find(x => String(x.id) === String(cid));
+      if (!c || !dt) { if (typeof showToast === "function") showToast("اختر العميل والموعد."); return; }
+      const p = getPropsCache().find(x => String(x.id) === String(pid));
+      const list = loadViewings();
+      list.push({
+        id: "vw_" + Date.now(),
+        custId: c.id,
+        custName: c.name,
+        custPhone: c.phone || "",
+        propTitle: p ? `${p.unit_code} — ${p.title}` : "",
+        dt,
+        location: loc,
+        done: false
+      });
+      saveViewings(list);
+      document.getElementById("viewingForm").reset();
+      renderViewings();
+      if (typeof showToast === "function") showToast("تم حجز المعاينة بنجاح!");
+    });
+    document.getElementById("btnNewViewing")?.addEventListener("click", () => {
+      document.getElementById("vwDateTime")?.focus();
+    });
+
+    // --- 4. Payment Plan & Installment Calculator ---
+    function populateCalcSelects() {
+      const propSel = document.getElementById("calcPropSelect");
+      const cliSel = document.getElementById("calcClientSelect");
+      const props = getPropsCache();
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+
+      if (propSel) {
+        propSel.innerHTML = '<option value="">-- إدخال سعر يدوي أو اختر وحدة --</option>' +
+          props.map(p => `<option value="${esc(p.id)}">${esc(p.unit_code)} — ${esc(p.title)} (${fmt(p.price)} ${esc(p.currency)})</option>`).join("");
+      }
+      if (cliSel) {
+        cliSel.innerHTML = '<option value="">-- اختر عميل لإرسال الخطة على واتساب --</option>' +
+          custs.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone || "")})</option>`).join("");
+      }
+    }
+
+    function computeCalc() {
+      const price = Math.max(0, Number(document.getElementById("calcPrice")?.value || 0));
+      const curr = document.getElementById("calcCurrency")?.value || "EGP";
+      const downPct = Math.min(95, Math.max(0, Number(document.getElementById("calcDownPct")?.value || 0)));
+      const years = Math.max(1, Number(document.getElementById("calcYears")?.value || 1));
+      const rate = Math.max(0, Number(document.getElementById("calcRate")?.value || 0));
+      const freq = Math.max(1, Number(document.getElementById("calcFreq")?.value || 4));
+
+      const downAmt = price * (downPct / 100);
+      const principal = Math.max(0, price - downAmt);
+      const totalWithInterest = principal * (1 + (rate / 100) * years);
+      const count = years * freq;
+      const perInstallment = count > 0 ? totalWithInterest / count : 0;
+
+      const freqNames = { 12: "الشهري", 4: "الربع سنوي", 2: "النصف سنوي", 1: "السنوي" };
+      document.getElementById("calcResDown").textContent = `${fmt(Math.round(downAmt))} ${curr}`;
+      document.getElementById("calcResRemain").textContent = `${fmt(Math.round(totalWithInterest))} ${curr}`;
+      document.getElementById("calcResFreqLbl").textContent = `قيمة القسط ${freqNames[freq] || ""}`;
+      document.getElementById("calcResInstallment").textContent = `${fmt(Math.round(perInstallment))} ${curr}`;
+      document.getElementById("calcResCount").textContent = `على ${count} قسط متساوي (${years} سنوات)`;
+    }
+
+    document.getElementById("calcPropSelect")?.addEventListener("change", (e) => {
+      const p = getPropsCache().find(x => String(x.id) === String(e.target.value));
+      if (p) {
+        document.getElementById("calcPrice").value = p.price || 0;
+        document.getElementById("calcCurrency").value = p.currency || "EGP";
+        computeCalc();
+      }
+    });
+    ["calcPrice", "calcCurrency", "calcDownPct", "calcYears", "calcRate", "calcFreq"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", computeCalc);
+      document.getElementById(id)?.addEventListener("change", computeCalc);
+    });
+
+    document.getElementById("btnSendCalcWa")?.addEventListener("click", () => {
+      const cid = document.getElementById("calcClientSelect")?.value;
+      const custs = (typeof state !== "undefined" && Array.isArray(state.customers)) ? state.customers : [];
+      const c = custs.find(x => String(x.id) === String(cid));
+      const price = fmt(Number(document.getElementById("calcPrice")?.value || 0));
+      const curr = document.getElementById("calcCurrency")?.value || "EGP";
+      const downPct = document.getElementById("calcDownPct")?.value || 10;
+      const downTxt = document.getElementById("calcResDown")?.textContent || "";
+      const instTxt = document.getElementById("calcResInstallment")?.textContent || "";
+      const freqLbl = document.getElementById("calcResFreqLbl")?.textContent || "";
+      const cntTxt = document.getElementById("calcResCount")?.textContent || "";
+      const greeting = c ? `السلام عليكم أستاذ ${c.name}،\n` : `السلام عليكم ورحمة الله وبركاته،\n`;
+      const msg = encodeURIComponent(
+        `${greeting}إليك تفاصيل خطة السداد المقترحة:\n💰 السعر الإجمالي: ${price} ${curr}\n💵 المقدم (${downPct}%): ${downTxt}\n📅 ${freqLbl}: ${instTxt}\n🔢 المدة: ${cntTxt}\nهل الخطة مناسبة لحضرتك لحجز المعاينة؟`
+      );
+      const url = (c && c.phone) ? `https://wa.me/${normWa(c.phone)}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    // Wire Nav Buttons
+    document.getElementById("navPipelineBtn")?.addEventListener("click", () => {
+      if (typeof switchView === "function") switchView("pipeline");
+      renderPipeline();
+    });
+    document.getElementById("navViewingsBtn")?.addEventListener("click", () => {
+      if (typeof switchView === "function") switchView("viewings");
+      renderViewings();
+    });
+    document.getElementById("navCalcBtn")?.addEventListener("click", () => {
+      if (typeof switchView === "function") switchView("calculator");
+      populateCalcSelects();
+      computeCalc();
+    });
+
+    setTimeout(() => { computeCalc(); }, 1000);
   })();
   </script>
 
