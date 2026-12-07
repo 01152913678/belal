@@ -4764,14 +4764,16 @@
             reasons.push("تطابق ميزانية");
           }
         }
-        // If no explicit budget/area yet, give mild match for active/interested leads
-        if (score === 0 && (c.status === "Interested" || c.status === "Follow-up" || !c.status)) {
-          score = 20;
-          reasons.push("عميل نشط للمتابعة");
+        // Currency mismatch guard: if client notes/budget explicitly mention SAR vs EGP, require currency match
+        const pCurr = String(prop.currency || "").toUpperCase();
+        if (pCurr === "SAR" && /egp|ج\.م|جنيه/.test(blob) && !/sar|ر\.س|ريال/.test(blob)) {
+          score = 0;
+        } else if (pCurr === "EGP" && /sar|ر\.س|ريال/.test(blob) && !/egp|ج\.م|جنيه/.test(blob)) {
+          score = 0;
         }
         return { customer: c, score, reasons };
       })
-      .filter(x => x.score >= 20)
+      .filter(x => x.score >= 45)
       .sort((a, b) => b.score - a.score)
       .slice(0, 12);
     }
@@ -4840,6 +4842,12 @@
       }
 
       const isAdmin = (typeof state !== "undefined" && state.user?.role === "admin");
+      ["btnAddProperty", "btnLoadSampleProps"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", !isAdmin);
+      });
+      const excelLbl = document.querySelector('label[for="propExcelInput"]');
+      if (excelLbl) excelLbl.classList.toggle("hidden", !isAdmin);
 
       grid.innerHTML = filtered.map(p => {
         const st = STATUS_STYLE[p.status] || STATUS_STYLE.available;
@@ -4880,6 +4888,7 @@
                   📲 عرض واتساب
                 </button>
               </div>
+              ${isAdmin ? `
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <select onchange="window.quickPropStatus('${safeEsc(p.id)}', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 text-slate-700 font-semibold">
                   <option value="available" ${p.status === "available" ? "selected" : ""}>متاح</option>
@@ -4889,9 +4898,9 @@
                 </select>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="window.editProperty('${safeEsc(p.id)}')" class="text-blue-600 hover:underline font-bold">تعديل</button>
-                  ${isAdmin ? `<button type="button" onclick="window.deleteProperty('${safeEsc(p.id)}')" class="text-rose-600 hover:underline font-bold">حذف</button>` : ""}
+                  <button type="button" onclick="window.deleteProperty('${safeEsc(p.id)}')" class="text-rose-600 hover:underline font-bold">حذف</button>
                 </div>
-              </div>
+              </div>` : ""}
             </div>
           </div>`;
       }).join("");
