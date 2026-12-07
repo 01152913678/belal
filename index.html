@@ -30,6 +30,14 @@
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .nav-btn.active { background-color: #2563eb; color: #ffffff; }
+    body.dark-theme .pipe-col {
+      background: rgba(15, 23, 42, 0.88) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+    }
+    body.dark-theme .pipe-card {
+      background: rgba(30, 41, 59, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.22) !important;
+    }
     .nav-btn, .nav-btn:focus, .nav-btn:focus-visible, .nav-btn:active, button:focus, button:focus-visible { outline: none !important; }
     .view-section { display: none; }
     .view-section.active { display: block; animation: fadeIn 0.2s ease; }
