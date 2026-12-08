@@ -271,6 +271,31 @@
     html[dir="rtl"] body { font-family: 'Cairo', 'Inter', system-ui, sans-serif !important; }
     html[dir="rtl"] .text-left { text-align: right !important; }
   </style>
+<style id="kv-skin">
+:root{--kv-bg:#f4f6fb;--kv-card:#fff;--kv-line:#e8ecf3;--kv-ink:#0f172a;--kv-mute:#64748b;--kv-brand:#4f46e5;--kv-brand2:#6366f1;--kv-r:14px;--kv-sh:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.05)}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--kv-bg)!important;color:var(--kv-ink);font-family:Cairo,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:0}
+.bg-white{box-shadow:var(--kv-sh)}
+.bg-white,.rounded-2xl,.rounded-xl{border-color:var(--kv-line)!important}
+.rounded-2xl{border-radius:var(--kv-r)!important}
+.border-slate-300,.border-slate-200{border-color:var(--kv-line)!important}
+input,select,textarea{background:#fff;border-radius:12px!important;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0!important;border-color:var(--kv-brand2)!important;box-shadow:0 0 0 3px rgba(99,102,241,.16)!important}
+button{transition:transform .12s,box-shadow .15s,background-color .15s,opacity .15s;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--kv-brand2);outline-offset:2px}
+.bg-indigo-600,.bg-blue-600{background-color:var(--kv-brand)!important}
+.bg-indigo-600:hover,.bg-blue-600:hover{background-color:#4338ca!important;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+table{border-collapse:separate;border-spacing:0}
+thead th{background:#f8fafc;color:var(--kv-mute);font-weight:700;font-size:11.5px;letter-spacing:.02em}
+tbody tr{transition:background-color .12s}
+tbody tr:hover{background:#f8faff}
+td,th{border-color:var(--kv-line)!important}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+.shadow-xl,.shadow-2xl{box-shadow:0 12px 40px rgba(15,23,42,.14)!important}
+@media (max-width:640px){button,select,input{min-height:42px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body class="dark-theme bg-slate-50 text-slate-900 min-h-screen transition-colors duration-200">
 
@@ -361,11 +386,9 @@
               <input id="regName" type="text" placeholder="e.g. Belal Mohamed" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label for="regRole" class="block text-xs font-bold text-slate-700 mb-1">Role</label>
-              <select id="regRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
-                <option value="admin">Manager (Admin)</option>
-                <option value="sales">Sales Employee</option>
-              </select>
+              <label for="regCompany" class="block text-xs font-bold text-slate-700 mb-1">Company Name / اسم الشركة</label>
+              <input id="regCompany" type="text" maxlength="80" placeholder="e.g. Nile Real Estate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <p class="text-[11px] text-slate-500 mt-1">A new private workspace is created and you become its manager. Employees are added later from the Team tab.</p>
             </div>
           </div>
 
@@ -1818,9 +1841,10 @@
       if (isSupabaseMode && supabaseClient) {
         if (authMode === "signup") {
           const fullName = document.getElementById("regName").value.trim() || email.split("@")[0];
-          const role = document.getElementById("regRole").value;
+          const company = document.getElementById("regCompany").value.trim();
+          if (!company) { errEl.textContent = "Company name is required."; errEl.classList.remove("hidden"); return; }
           const { data, error } = await supabaseClient.auth.signUp({
-            email, password: pass, options: { data: { full_name: fullName, role } }
+            email, password: pass, options: { data: { full_name: fullName, company_name: company } }
           });
           if (error) {
             errEl.textContent = error.message;
@@ -2760,21 +2784,22 @@
       const msgEl = document.getElementById("addEmpMsg");
       msgEl.classList.add("hidden");
 
-      if (!fullName || !email || password.length < 6) {
-        msgEl.textContent = "Name, valid email, and a password of at least 6 characters are required.";
+      if (!fullName || !email || password.length < 8) {
+        msgEl.textContent = "Name, valid email, and a password of at least 8 characters are required.";
         msgEl.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700";
         return;
       }
 
       if (isSupabaseMode && supabaseClient) {
-        const cfg = getSupaConfig();
-        // Isolated client with persistSession: false so Admin stays logged in!
-        const tempClient = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false } });
-        const { data, error } = await tempClient.auth.signUp({
-          email, password, options: { data: { full_name: fullName, role } }
+        const { data: inv, error: invErr } = await supabaseClient.functions.invoke("invite-employee", {
+          body: { email, password, full_name: fullName, role }
         });
+        let error = invErr;
+        if (!error && inv && inv.error) error = { message: inv.error };
         if (error) {
-          msgEl.textContent = error.message;
+          let m = error.message;
+          try { const j = await error.context?.json?.(); if (j?.error) m = j.error; } catch (e) {}
+          msgEl.textContent = m;
           msgEl.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700";
           return;
         }
@@ -5943,7 +5968,7 @@
                        typeof supabaseClient !== "undefined" && supabaseClient);
         const uid = (typeof state !== "undefined" && state.user?.id) ? state.user.id : null;
         const payload = {
-          name: p.name, phone: p.phone, area: p.area || "", budget: p.budget || "",
+          name: p.name, phone: p.phone, budget: p.budget,
           lead_source: "Keyvano AI", is_today: true, assigned_to: uid
         };
         if (useSb) {
@@ -5955,7 +5980,7 @@
           if (typeof saveDemoData === "function") saveDemoData();
         }
         if (typeof renderAll === "function") renderAll();
-        return `✅ تم التنفيذ! أضفت العميل ${p.name} (${p.phone})${p.area ? " — المكان: " + p.area : ""}${p.budget ? " — الميزانية: " + p.budget : ""}.`;
+        return `✅ تم التنفيذ! أضفت العميل ${p.name} (${p.phone})${p.budget ? " — الميزانية: " + p.budget : ""}.`;
       }
 
       async function execViewing(p) {
@@ -6009,24 +6034,16 @@
             rest = rest.replace(bm[2] ? bm[0] : bm[1], " ");
           }
 
-          // Extract Area if user says "من <area>" or "في المكان <area>" or "في <area>"
-          let area = "";
-          const areaMatch = rest.match(/(?:في\s+المكان|في\s+منطقة|منطقة|مكان|من|في)\s+([^\d]+?)(?=\s+(?:ميزانيته|بميزانية|ميزانيه|الميزانية|رقمه|رقمو|الرقم|رقم|تليفونه|جواله|budget|phone)|$)/i);
-          if (areaMatch && areaMatch[1]) {
-            area = areaMatch[1].replace(/[:：\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-            rest = rest.replace(areaMatch[0], " ");
-          }
-
           let name = rest
-            .replace(/^(?:ضيف|اضف|أضف|سجل|سجّل)(?:لي|ليا)?\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:الاسم|اسمه|اسمو|باسم)?/i, " ")
+            .replace(/^(?:ضيف|اضف|أضف|سجل|سجّل)(?:لي|ليا)?\s*(?:عميل|رقم)?\s*(?:جديد)?\s*(?:اسمه|اسمو|باسم)?/i, " ")
             .replace(/^(?:add|create)\s+(?:new\s+)?(?:lead|customer)\s*(?:named)?/i, " ")
-            .replace(/(?:الميزانية|ميزانيته|بميزانية|ميزانيه|بتاعته|budget).*$/i, " ")
-            .replace(/(?:ودا|وده)?\s*(?:الرقم|رقمه|رقمو|تليفونه|جواله|phone|رقم)\s*[:：]?/gi, " ")
+            .replace(/(?:ميزانيته|بميزانية|ميزانيه|budget).*$/i, " ")
+            .replace(/(?:رقمه|رقمو|تليفونه|جواله|phone|رقم)\s*[:：]?/gi, " ")
             .replace(/[:：\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
           if (!name) name = "عميل جديد";
 
-          return askConfirm("add", { name, phone: ph.phone, area, budget },
-            `سأضيف العميل:\n• الاسم: ${name}\n• الموبايل: ${ph.phone}${area ? "\n• المكان: " + area : ""}${budget ? "\n• الميزانية: " + budget : ""}`);
+          return askConfirm("add", { name, phone: ph.phone, budget },
+            `سأضيف العميل:\n• الاسم: ${name}\n• الموبايل: ${ph.phone}${budget ? "\n• الميزانية: " + budget : ""}`);
         }
 
         if (/^(?:انقل|حرك|حول|ودي|move)\s/.test(nq) &&
